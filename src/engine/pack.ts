@@ -180,3 +180,17 @@ function makePlan(c: Carton, found: Found, cut: boolean, actual: number, courier
     air: Math.max(0, inner.l * inner.w * inner.h - volumeOf(found.placements)) / 1000,
   }
 }
+
+/** The order hands would do it in: bottom layer first, back corner outwards. */
+const packOrder = (ps: Placement[]) => [...ps].sort((a, b) => a.z - b.z || b.dx * b.dy * b.dz - a.dx * a.dy * a.dz || a.x - b.x || a.y - b.y)
+
+function explain(items: Item[], box: Dims, need: number): NoFit {
+  for (const it of items) {
+    const shorts = it.turns.map((t) => Math.max(t.dx - box.l, t.dy - box.w, t.dz - box.h))
+    const s = Math.min(...shorts)
+    if (s > EPS) return { kind: 'too-big', productId: it.product.id, short: Math.ceil(s) }
+  }
+  const have = box.l * box.w * box.h
+  if (need > have) return { kind: 'volume', need: need / 1000, have: have / 1000 }
+  return { kind: 'no-room', short: null }
+}
