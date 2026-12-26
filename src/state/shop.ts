@@ -180,3 +180,14 @@ export function apply(moves: Move[], lang: string): Outcome {
   })
   return { show: { kind: 'act', plan: best, ...(hit ? { clash: { product: extra!, hit, text: `${short} cm short` } } : {}), fresh: anew }, facts }
 }
+
+const PARCELS = /order|parcel|packet|shipment|daily|day|month|week|रोज|दिन|महीन|हफ्त|हफ़्त|ऑर्डर|आर्डर|पार्सल|roz|mahin|ஆர்டர்|பார்சல்|மாச|தினம்|ఆర్డర్|పార్సి|రోజు|నెల|অর্ডার|পার্সেল|দিন|মাস|ઓર્ડર|પાર્સલ|રોજ|મહિન|ಆರ್ಡರ್|ಪಾರ್ಸೆಲ್|ದಿನ|ತಿಂಗಳ|ഓർഡർ|പാഴ്സ|ദിവസ|മാസ|ਆਰਡਰ|ਪਾਰਸਲ|ਰੋਜ਼|ਮਹੀਨ|ଅର୍ଡର|ପାର୍ସଲ|ଦିନ|ମାସ/i
+const DAILY = /\bdaily|a day|per day|every day|roz|रोज|दररोज|தினம்|రోజు|রোজ|প্রতিদিন|રોજ|ದಿನ|ദിവസ|ਰੋਜ਼|ଦିନ/i, MONTH = /month|mahin|महीन|महिन|மாச|மாத|నెల|মাস|মাসে|મહિન|ತಿಂಗಳ|മാസ|ਮਹੀਨ|ମାସ/i
+/** "I ship 40 of these a day, what do I save?" The sum is done here, never by the model. */
+export function inBulk(said: string): Record<string, string> {
+  const p = useShop.getState().sol, n = numbersIn(said).find((x) => Number.isInteger(x) && x >= 2 && x <= 100_000)
+  if (!p?.best || n === undefined || !PARCELS.test(said)) return {}
+  const saved = (p.before?.bill.cost ?? 0) - p.best.bill.cost
+  const month = DAILY.test(said) && MONTH.test(said)
+  return { ...(month && saved > 0 ? { [`in_a_month_of_30_days_at_${n}_a_day`]: `${rs(n * 30 * saved)} saved in all` } : {}), [`for_${n}_parcels_like_this`]: `courier costs ${rs(n * p.best.bill.cost)} in all${saved > 0 ? `, that is ${rs(n * saved)} saved in all, at ${rs(saved)} each` : ', nothing more to save on these'}` }
+}
