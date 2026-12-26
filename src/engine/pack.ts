@@ -83,3 +83,83 @@ function spot(group: number, p: Placement): number {
   }
   return (a >>> 0) * 0x100000 + (b >>> 12)
 }
+
+/**
+ * Finds the lowest arrangement that fits a floor of `l` × `w` and stays under `maxH`.
+ *
+ * The same half-packed box can be reached in many orders, so each one is only ever worked on once. Most of the effort goes to
+ * building strictly from the bottom up, once with fragile things last and once with big things first, and
+ * only what is left goes to the free-for-all. `enough` says when a lower top could not change the price.
+ */
+export function lowestPacking(all: Item[], box: Dims, byId: Map<string, Product>, budget: { left: number }, enough: (top: number) => boolean = () => false): Found | null {
+  let best: Found | null = null, bestCompact = Infinity
+  const area = box.l * box.w, noTop = all.filter((i) => i.product.noStack)
+  const floor = Math.max(0, all.reduce((s, i) => s + i.volume, 0) / area, ...all.map((i) => Math.min(...i.turns.filter((t) => fitsFloor(t, box)).map((t) => t.dz))))
+  // Fragile things can never stand over one another, so together they have to fit side by side.
+  if (noTop.reduce((s, i) => s + Math.min(...i.turns.filter((t) => fitsFloor(t, box)).map((t) => t.dx * t.dy)), 0) > area + EPS) return null
+  const compact = (ps: Placement[]) => ps.reduce((s, p) => s + (p.x + p.dx) * p.dx * p.dy * p.dz * 1e-9 + (p.y + p.dy) * 1e-6, 0)
+
+  const search = (items: Item[], upward: boolean, share: number) => {
+    const placed: Placement[] = [], used = new Array<boolean>(items.length).fill(false)
+    const seen = new Set<number>()
+    let left = Math.min(share, budget.left)
+    const begin = left
+    const step = (top: number, low: number, id: number) => {
+      if (left <= 0) return
+      if (placed.length === items.length) {
+        const c = compact(placed)
+        if (!best || top < best.top - EPS || (top < best.top + EPS && c < bestCompact - 1e-9)) {
+          best = { placements: placed.map((p) => ({ ...p })), top }
+          bestCompact = c
+        }
+        return
+      }
+      const xs = uniq([0, ...placed.map((p) => p.x + p.dx)])
+      const ys = uniq([0, ...placed.map((p) => p.y + p.dy)])
+      const zs = uniq([0, ...placed.map((p) => p.z + p.dz)])
+      let lastGroup = -1
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i]!
+        // Two of the same thing are interchangeable, so only ever try the first.
+        if (used[i] || item.group === lastGroup) continue
+        lastGroup = item.group
+        used[i] = true
+        for (const t of item.turns) {
+          for (const z of zs) {
+            if (upward && z < low - EPS) continue
+            const newTop = Math.max(top, z + t.dz)
+            if (newTop > box.h + EPS) continue
+            if (best && newTop > best.top + EPS) continue
+            for (const y of ys) {
+              if (y + t.dy > box.w + EPS) continue
+              for (const x of xs) {
+                if (x + t.dx > box.l + EPS) continue
+                if (--left <= 0) { used[i] = false; return }
+                const p: Placement = { uid: item.uid, productId: item.product.id, x, y, z, dx: t.dx, dy: t.dy, dz: t.dz, turn: t.turn, pad: item.product.pad }
+                if (!legal(p, item.product, placed, byId)) continue
+                const next = (id + spot(item.group, p)) % 9007199254740881
+                if (seen.has(next)) continue
+                seen.add(next)
+                placed.push(p)
+                step(newTop, z, next)
+                placed.pop()
+                // Nothing can beat the tallest single item lying down.
+                if (best && best.top <= floor + EPS && items.length > 5) { used[i] = false; return }
+              }
+            }
+          }
+        }
+        used[i] = false
+      }
+    }
+    step(0, 0, 0)
+    budget.left -= begin - Math.max(0, left)
+  }
+  const total = budget.left, done = () => best !== null && (best.top <= floor + EPS || enough(best.top))
+  const big = [...all].sort(biggest), soft = [...all].sort(fragileLast)
+  search(big, true, total * 0.2)
+  if (!done()) search(soft, true, total * 0.4)
+  if (!done()) search(big, true, total * 0.2)
+  if (!done()) search(big, false, budget.left)
+  return best
+}
