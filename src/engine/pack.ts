@@ -14,3 +14,9 @@ interface Item {
 }
 
 export const wrapped = (p: Product): Dims => ({ l: p.size.l + 2 * p.pad, w: p.size.w + 2 * p.pad, h: p.size.h + 2 * p.pad })
+
+export const innerOf = (outer: Dims, wall: number): Dims => ({
+  l: outer.l - 2 * wall, w: outer.w - 2 * wall,
+  // Two layers of flap at the bottom and two at the top.
+  h: outer.h - 4 * wall,
+})
