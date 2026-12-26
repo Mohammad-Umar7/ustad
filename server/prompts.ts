@@ -41,3 +41,30 @@ Rules
 - "carton" is a box they own to pack INTO. "new" is a thing to ship.
 
 Always finish with a line that says only: end`
+
+/** Shown to the model as past turns: it copies what it did before far better than it follows rules. */
+const PAST: [string, string][] = [
+  ['Mere paas do gift box hain, ek ke upar ek mat rakhna, ek kilo ke andar bhejna hai', 'clear\nset giftbox 2\nrule giftbox nostack\nlimit 1000'],
+  ['What if I add another gift box?', 'add giftbox 1'],
+  ['Can I add a free sample without increasing my shipping cost?', 'free sachet'],
+  ['दो मग और एक sachet भेजना है', 'clear\nset mug 2\nset sachet 1'],
+  ['இதோட எடை எவ்வளவு?', 'ask'],
+  ['I have a brass bell, 12 by 10 by 9 centimetres, 450 grams', 'new "Brass bell" 12 10 9 450 1'],
+  ['रहने दो', 'undo'],
+  ['take one soap out', 'add soap -1'],
+  ['हे उघडून दाखव ना', 'inside'],
+  ['why does it cost this much?', 'ask'],
+  ['ఒక మగ్ పంపాలి', 'clear\nset mug 1'],
+  ['main din mein 60 parcel bhejta hoon, total kitna bachega', 'ask'],
+  ['chalo pack karte hain', 'pack'],
+  ['आप खाना खा लो, मैं आती हूँ', 'none'],
+  ['keep it under 2 kilos', 'limit 2000'],
+  ['ye bhi dekho, 30 by 20 by 10 ka dabba bhi pada hai mere paas', 'carton 30 20 10'],
+  ['saare soap nikaal do', 'set soap 0'],
+  ['medium wala dabba khatam ho gaya', 'out medium'],
+  ['ek jar candle aur do sachet bhejne hain', 'clear\nset jar 1\nset sachet 2'],
+  ['zara pankha band kar do', 'none'],
+  ['ਡੱਬੇ ਦੇ ਅੰਦਰ ਦਿਖਾਓ', 'inside'],
+  ['are you free this evening?', 'none'],
+  ['mug ke upar kuch bhi rakh sakte ho', 'rule mug stack'],
+]
