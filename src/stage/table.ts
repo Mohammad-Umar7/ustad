@@ -89,4 +89,29 @@ export class PriceRuler {
     for (const x of [-0.06, 0, 0.06]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.09, 0.02), new THREE.MeshBasicMaterial({ color: '#8f2400' })); r.position.set(x, 0, 0.08); this.grip.add(r) }
     const hit = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.5, 0.5), new THREE.MeshBasicMaterial({ visible: false })); hit.name = 'grip'; this.grip.add(hit)
   }
+  setBands(bands: Band[], topMm: number) {
+    const key = JSON.stringify([bands, topMm]); if (key === this.key) return
+    this.key = key; this.bands = bands; this.top = topMm
+    const k = 5, w = 50
+    const paint = (on: boolean) => tex(canvas(w * k, Math.round(topMm * k), (g) => {
+      g.scale(k, k)
+      const y = (v: number) => topMm - v
+      g.fillStyle = on ? '#ff4f12' : '#f8f6f0'; g.fillRect(0, 0, w, topMm)
+      bands.forEach((b, i) => {
+        if (!on && i % 2) { g.fillStyle = '#ece8de'; g.fillRect(0, y(b.to), w, b.to - b.from) }
+        g.fillStyle = on ? '#fff' : INK
+        if (i) g.fillRect(0, y(b.from) - 0.35, w, 0.7)
+        const size = Math.min(15, (b.to - b.from) * 0.62)
+        if (size > 5) { g.font = font(size, 750); g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(`₹${b.cost}`, w - 4, y((b.from + b.to) / 2) + size * 0.06) }
+      })
+      g.fillStyle = on ? 'rgba(255,255,255,.85)' : 'rgba(28,26,23,.75)'
+      for (let m = 0; m <= topMm; m += topMm > 260 ? 5 : 2) g.fillRect(0, y(m) - 0.15, m % 50 === 0 ? 9 : m % 10 === 0 ? 6 : 3, 0.3)
+    }))
+    this.faceMat.map?.dispose(); this.litMat.map?.dispose()
+    this.faceMat.map = paint(false); this.litMat.map = paint(true); this.faceMat.needsUpdate = this.litMat.needsUpdate = true
+    const H = topMm / 100
+    this.back.scale.set(this.W, H, 1); this.back.position.y = H / 2
+    this.face.scale.set(this.W, H, 1); this.face.position.y = H / 2
+  }
+  at(mm: number) { return this.bands.find((b) => mm <= b.to + 1e-6) ?? this.bands.at(-1) }
 }
