@@ -37,3 +37,9 @@ test('the language is told from the letters', () => {
   expect(langOf('ஒரு மக்')).toBe('ta'); expect(langOf('ఒక మగ్')).toBe('te'); expect(langOf('ଗୋଟିଏ')).toBe('or'); expect(langOf('What if I add one more?')).toBe('en')
   expect(inScript('₹80 only', 'ta')).toBe(false); expect(inScript('₹80 தான்', 'ta')).toBe(true)
 })
+
+describe('packing lines that slid out of step', () => {
+  const steps = [{ do: 'take the box' }, { do: 'cut', cut_down_to: '8.4 cm above the table' }, { do: 'label', courier_price: '₹115' }]
+  it('accepts lines that sit where they belong', () => { expect(inStep(['Take the box.', 'Cut down to 8.4 cm.', 'Label it, ₹115.'], steps)).toBe(true) })
+  it('notices one step split into two', () => { expect(inStep(['Take the box.', 'Tape the bottom.', 'Cut down to 8.4 cm.'], steps)).toBe(false) })
+})
