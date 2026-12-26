@@ -20,3 +20,15 @@ Say or type any of these, in any of eleven languages, mixed with English as peop
 - "चलो पैक करते हैं", then just say "हो गया" after each step
 
 Or drag the orange handle to raise and lower the lid and watch the price jump.
+
+## How it knows what you have
+
+| | |
+|---|---|
+| **Say or type it** | "a brass bell, 12 by 10 by 9 centimetres, 450 grams" |
+| **Tap it in** | pick a saved product, or enter the size |
+| **Show it a photo** | put a ₹500 note beside the item or the empty box |
+
+The photo does not ask a model to guess a size. The model only names the thing and points at corners. A ₹500 note is always 66 × 150 mm, so geometry works out where the camera was and how big the item is. Then it checks that the outline follows the real edges in the picture, that the note is marked right to its paper edge, and that note and box agree on one camera. If any of these fail, Dabba takes a closer look, and if it is still not sure it says so and asks you to drag the corners. Weight always comes from you, because a photo cannot show it.
+
+![Measuring a box from a photo](docs/photo.png)
