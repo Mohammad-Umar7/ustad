@@ -177,3 +177,28 @@ function round(p: Product) {
 const BUILD: Record<Product['look'], (p: Product) => THREE.Group> = { candle: giftBox, sachet, soap, jar, mug, book, plain, photo, round }
 
 const Q0 = new THREE.Quaternion()
+
+export class Good {
+  readonly group = new THREE.Group()
+  readonly pose = restPose()
+  private wrap: THREE.Mesh | null = null
+  private wrapMat: THREE.MeshPhysicalMaterial | null = null
+  private skins: THREE.MeshStandardMaterial[] = []
+  private hot = new THREE.Color('#ff1744')
+  constructor(readonly uid: string, readonly spec: Product) {
+    const body = BUILD[spec.look](spec)
+    this.group.add(body)
+    body.traverse((o) => { if (o instanceof THREE.Mesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (!this.skins.includes(m)) this.skins.push(m) })
+    // Always in the blended pass: switching a material between passes mid-animation recompiles it.
+    for (const m of this.skins) { m.userData.opacity = m.opacity; m.transparent = true }
+    if (spec.pad >= 4) {
+      const n = textures().bubbles.clone(); n.needsUpdate = true
+      n.repeat.set((spec.size.l + spec.pad * 2) / 22, (spec.size.w + spec.pad * 2) / 22)
+      this.wrapMat = new THREE.MeshPhysicalMaterial({ color: '#f4f8fa', transparent: true, opacity: 0, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.18, normalMap: n, normalScale: new THREE.Vector2(0.55, 0.55), clearcoatNormalMap: n, clearcoatNormalScale: new THREE.Vector2(0.5, 0.5), depthWrite: false })
+      const s = spec.size, d = spec.pad * 2 - 0.6
+      this.wrap = new THREE.Mesh(new RoundedBoxGeometry((s.l + d) * U, (s.h + d) * U, (s.w + d) * U, 4, spec.pad * 0.9 * U), this.wrapMat)
+      this.wrap.renderOrder = 3
+      this.group.add(this.wrap)
+    }
+  }
+}
