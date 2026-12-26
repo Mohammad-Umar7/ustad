@@ -15,3 +15,5 @@ export const CARTONS: Carton[] = [
   { id: 'medium', name: 'Medium', outer: { l: 300, w: 200, h: 200 }, wall: 3, tare: 180, cuttable: true },
   { id: 'large', name: 'Large', outer: { l: 400, w: 300, h: 200 }, wall: 3, tare: 290, cuttable: true },
 ]
+
+export const FIRST_ORDER: OrderLine[] = [{ productId: 'giftbox', qty: 2 }]
