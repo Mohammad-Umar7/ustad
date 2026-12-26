@@ -96,4 +96,37 @@ export class Stage {
     this.raf = requestAnimationFrame(this.loop)
     if (import.meta.env.DEV) (window as unknown as { stage: Stage }).stage = this
   }
+
+  get rig() { return this.rigs.at(-1) ?? null }
+  touch(n = 3) { this.dirty = Math.max(this.dirty, n) }
+
+  resize(w: number, h: number, insets: { l: number; r: number; t: number; b: number }) {
+    this.size = { w, h }; this.insets = insets
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, w < 700 ? 2 : 2))
+    this.renderer.setSize(w, h, false)
+    this.touch(10)
+  }
+
+  addRig(c: Carton) { const r = new CartonRig(c); this.rigs.push(r); this.scene.add(r.group); return r }
+  dropRig(r: CartonRig) { const i = this.rigs.indexOf(r); if (i >= 0) this.rigs.splice(i, 1); this.scene.remove(r.group); r.dispose() }
+  setTwin(c: Carton | null, text = '', ours = '') {
+    if (this.twin) { this.scene.remove(this.twin.rig.group); this.twin.rig.dispose(); this.twin = null }
+    if (c) { const rig = new CartonRig(c); this.scene.add(rig.group); this.twin = { rig, text, ours } }
+    this.touch(6); return this.twin?.rig ?? null
+  }
+  /** Empties the table without any ceremony. */
+  clear() {
+    this.tl?.kill(); this.tl = null; this.leaving = []; this.setTwin(null)
+    for (const uid of [...this.goods.keys()]) this.dropGood(uid)
+    while (this.rigs.length) this.dropRig(this.rigs[0]!)
+    Object.assign(this.fx, { ruler: 0, dims: 0, air: 0, clash: 0, gap: 0, twin: 0, swap: 1 }); this.hitBlocks = []; this.gapBlock = null
+    this.touch(6)
+  }
+  addGood(g: Good) { this.goods.set(g.uid, g); this.scene.add(g.group) }
+  dropGood(uid: string) { const g = this.goods.get(uid); if (g) { this.scene.remove(g.group); g.dispose(); this.goods.delete(uid) } }
+
+  /** Forget whole turns, so the camera does not unwind after a spin. */
+  settle() { this.seen.az = this.shot.az + this.user.az }
+  /** Gives the camera back to the director. */
+  recentre(d = 0.9) { gsap.to(this.user, { az: 0, el: 0, zoom: 1, duration: d, ease: 'power3.inOut', onUpdate: () => this.touch() }) }
 }
