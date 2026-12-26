@@ -70,3 +70,18 @@ export interface Bill {
   cost: number
   basis: 'size' | 'weight'
 }
+
+export interface Plan {
+  cartonId: string
+  placements: Placement[]
+  /** Outside size after cutting (or the carton's own size if it is not cut). */
+  outer: Dims
+  inner: Dims
+  /** New outside height, or null when the carton is used as it is. */
+  cutTo: number | null
+  /** Lowest outside height these items could ever need. */
+  minOuterH: number
+  bill: Bill
+  /** Empty space inside, in ml. */
+  air: number
+}
