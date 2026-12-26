@@ -88,3 +88,47 @@ export function toggle() {
   else { s.tl.play(); set({ playing: true }) }
 }
 export function replay() { const p = useShop.getState().sol?.best; if (p) { endGuide(); stageAct({ kind: 'act', plan: p }, true) } }
+
+// ── comparing with the ordinary way ─────────────────────────────────────────
+
+let sliding: gsap.core.Tween[] = []
+export function compare(on = !get().compare) {
+  const s = stage, sol = useShop.getState().sol
+  if (!s || !sol?.best || !sol.before) return
+  if (!on) { endCompare(true); return }
+  finishFilm()
+  const c = useShop.getState().cartons.find((x) => x.id === sol.before!.cartonId)!, ours = cartonOf(sol.best)
+  const rig = s.setTwin(c, rs(sol.before.bill.cost), rs(sol.best.bill.cost))!
+  const beside = -((ours.outer.l + c.outer.l) / 2) * U - 0.75, up = portrait()
+  Object.assign(rig.pose, flatPose(c), { open: 1, botMinor: 1, botMajor: 1, flapMinor: 1, flapMajor: 1, tape: 1, label: 0, x: up ? 0 : beside - 2.5, y: 0, z: up ? -((ours.outer.w + c.outer.w) / 2) * U - 3 : -1.5 })
+  for (const t of sliding) t.kill()
+  sliding = [gsap.to(rig.pose, { x: up ? 0 : beside, z: up ? -((ours.outer.w + c.outer.w) / 2) * U - 0.7 : 0, duration: 0.8, ease: 'power3.out', onUpdate: () => s.touch() }), gsap.to(s.fx, { twin: 1, ruler: 0, dims: 0, duration: 0.5, delay: 0.35, onUpdate: () => s.touch() })]
+  const tx = up ? 0 : beside, tz = up ? -((ours.outer.w + c.outer.w) / 2) * U - 0.7 : 0
+  const both = [...boxPts(ours.outer, (sol.best.cutTo ?? ours.outer.h) * U + 0.75), ...boxPts(c.outer, c.outer.h * U + 0.75, tx, tz)]
+  gsap.to(s.shot, { ...frame(0.34, 0.36, both), duration: 1, ease: 'power3.inOut', onUpdate: () => s.touch() })
+  s.recentre(); foley('slide'); s.canDrag = false; set({ compare: true })
+}
+function endCompare(back = false) {
+  const s = stage; if (!s || !get().compare) return
+  for (const t of sliding) t.kill()
+  sliding = []
+  set({ compare: false }); s.setTwin(null); s.fx.twin = 0
+  if (back) { home(); sliding = [gsap.to(s.fx, { ruler: 1, dims: 1, duration: 0.4, onUpdate: () => s.touch() })]; s.canDrag = true }
+}
+function home() {
+  const s = stage, p = useShop.getState().sol?.best; if (!s || !p) return
+  gsap.to(s.shot, { ...frame(HOME.az, HOME.el, homePts(p, cartonOf(p))), duration: 0.9, ease: 'power3.inOut', onUpdate: () => s.touch() })
+}
+function finishFilm() { const s = stage; stopStep(); if (s?.tl && s.tl.progress() < 1) { s.tl.pause(); s.tl.progress(1); s.canDrag = true; s.onTime(s.tl.duration(), s.tl.duration()) } s?.tl?.pause(); set({ playing: false }) }
+
+export function inside(on = !get().inside) {
+  const s = stage, r = s?.rig; if (!s || !r) return
+  endCompare(true); finishFilm()
+  gsap.to(r.pose, { xray: on ? 1 : 0, label: on ? 0 : 1, tape: on ? 0 : 1, duration: 0.5, ease: 'power2.inOut', onUpdate: () => s.touch() })
+  set({ inside: on })
+}
+function turnBox() {
+  const s = stage; if (!s) return
+  const from = s.shot.az
+  gsap.to(s.shot, { az: from + Math.PI * 2, duration: 3.2, ease: 'power1.inOut', onUpdate: () => s.touch(), onComplete: () => { s.shot.az = from; s.settle(); s.touch() } })
+}
