@@ -1,0 +1,20 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { solve } from '../engine/pack'
+import { SURFACE } from '../engine/courier'
+import { CARTONS, PRODUCTS } from '../engine/shop'
+import type { Move } from '../shared/moves'
+import { amend, apply, ratesFor, useShop } from './shop'
+
+const go = (...m: Move[]) => apply(m, 'en'), order = () => Object.fromEntries(useShop.getState().order.map((l) => [l.productId, l.qty]))
+const put = (o: Record<string, number>) => go({ op: 'clear' }, ...Object.entries(o).map(([item, qty]): Move => ({ op: 'set', item, qty })))
+beforeEach(() => { amend({ products: PRODUCTS, cartons: CARTONS, courier: SURFACE }); put({ giftbox: 2 }) })
+
+describe('mixed orders the search used to get wrong', () => {
+  const cost = (o: Record<string, number>) => solve({ order: Object.entries(o).map(([productId, qty]) => ({ productId, qty })), products: PRODUCTS, cartons: CARTONS, courier: SURFACE }).best?.bill.cost
+  it('puts flat things under fragile ones', () => {
+    expect(cost({ giftbox: 1, soap: 1, mug: 1, diary: 1, sachet: 1 })).toBe(150)
+    expect(cost({ giftbox: 2, soap: 1, mug: 1, diary: 2, sachet: 1 })).toBe(255)
+    expect(cost({ giftbox: 1, soap: 3, diary: 1, sachet: 1 })).toBe(115)
+  })
+  it('does not refuse an order that fits', () => { expect(cost({ giftbox: 3, soap: 1, diary: 1, sachet: 2 })).toBeLessThanOrEqual(220) })
+})
