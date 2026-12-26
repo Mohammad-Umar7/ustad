@@ -74,3 +74,20 @@ const wire = (f: Found, ref: Pt[]): [Pt, Pt][] => {
   const back = f.foot.reduce((m, p, i) => (p[1] < f.foot[m]![1] ? i : m), 0)
   return [...loop(ref), ...loop(f.top), ...loop(f.foot).filter((_, i) => i !== back && (i + 1) % 4 !== back), ...f.foot.flatMap((p, i): [Pt, Pt][] => (i === back ? [] : [[p, f.top[i]!]]))]
 }
+
+/**
+ * Does the note really end where it was marked? Marking only part of it gives real edges too (the
+ * security thread, a printed panel) and a size that is badly wrong. But there the paper carries on.
+ */
+export function wholeNote(img: Pixels, ref: Pt[]): boolean {
+  const S = Math.max(img.width, img.height), q = ref.map((p): Pt => [p[0] * S + img.width / 2, p[1] * S + img.height / 2]), mx = q.reduce((s, p) => s + p[0], 0) / 4, my = q.reduce((s, p) => s + p[1], 0) / 4
+  const around = Math.min(...q.map((p, i) => Math.hypot(p[0] - q[(i + 1) % 4]![0], p[1] - q[(i + 1) % 4]![1])))
+  return q.every((p, i) => {
+    const n = q[(i + 1) % 4]!, len = Math.hypot(n[0] - p[0], n[1] - p[1]); let nx = -(n[1] - p[1]) / len, ny = (n[0] - p[0]) / len
+    if ((mx - p[0]) * nx + (my - p[1]) * ny > 0) { nx = -nx; ny = -ny }
+    // Average colour of a thin strip along this side, inside and outside.
+    const strip = (from: number, to: number) => { const sum = [0, 0, 0]; let k = 0; for (let t = 0.12; t < 0.9; t += 0.04) for (let d = from; d <= to; d += 1) { const x = Math.round(p[0] + (n[0] - p[0]) * t + nx * d), y = Math.round(p[1] + (n[1] - p[1]) * t + ny * d); if (x < 0 || y < 0 || x >= img.width || y >= img.height) continue; const j = (y * img.width + x) * 4; for (let c = 0; c < 3; c++) sum[c]! += img.data[j + c]!; k++ } return k ? sum.map((v) => v / k) : null }
+    const w = Math.max(4, around * 0.09), a = strip(-w, -2.5), b = strip(2.5, w)
+    return !a || !b ? false : Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) > 12
+  })
+}
