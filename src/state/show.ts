@@ -132,3 +132,34 @@ function turnBox() {
   const from = s.shot.az
   gsap.to(s.shot, { az: from + Math.PI * 2, duration: 3.2, ease: 'power1.inOut', onUpdate: () => s.touch(), onComplete: () => { s.shot.az = from; s.settle(); s.touch() } })
 }
+
+// ── packing together, hands full ────────────────────────────────────────────
+
+const place = (p: Plan, uid: string) => {
+  const it = p.placements.find((x) => x.uid === uid)!, cx = (it.x + it.dx / 2) / p.inner.l, cy = (it.y + it.dy / 2) / p.inner.w
+  const side = it.dx > p.inner.l * 0.66 ? '' : cx < 0.42 ? 'left' : cx > 0.58 ? 'right' : 'middle', deep = it.dy > p.inner.w * 0.66 ? '' : cy < 0.42 ? 'back' : cy > 0.58 ? 'front' : 'middle'
+  return { side, deep, up: it.z > 1 }
+}
+function script(plan: Plan, steps: Step[]): Record<string, unknown>[] {
+  const shop = useShop.getState(), c = cartonOf(plan)
+  const hi: Record<string, string> = { left: 'बाईं तरफ', right: 'दाईं तरफ', middle: 'बीच में', back: 'पीछे', front: 'आगे' }
+  const pick = (h: string, e: string) => (useTalk.getState().lang === 'hi' ? h : e)
+  return steps.map((s) => {
+    switch (s.id) {
+      case 'carton': return { do: 'take this box, open it up, fold the bottom flaps and tape the bottom', box: `${c.name}, ${cm(c.outer.l)} x ${cm(c.outer.w)} x ${cm(c.outer.h)} cm`, plain: pick(`${cm(c.outer.l)} बाय ${cm(c.outer.w)} वाला बॉक्स लो और नीचे से टेप करो।`, `Take the ${c.name.toLowerCase()} box and tape the bottom.`) }
+      case 'item': {
+        const p = shop.products.find((x) => x.id === s.productId)!, w = place(plan, s.uid!)
+        const flat = Math.abs(p.size.l - p.size.w) < 8
+        return {
+          do: `${p.pad >= 4 ? 'bubble-wrap it, then ' : ''}put it in${s.way === 'edge' ? ', standing on its edge' : s.way === 'across' && !flat ? ', with its long side going front to back' : ''}`, item: p.name, where: [w.up ? 'on top of the others' : '', w.deep, w.side].filter(Boolean).join(' ') || 'flat on the bottom',
+          plain: pick(`${p.name} को ${[w.side, w.deep].filter(Boolean).map((x) => hi[x]).join(', ') || 'नीचे'} रखो।`, `Put the ${p.name.toLowerCase()} in${w.side || w.deep ? `, ${[w.deep, w.side].filter(Boolean).join(' ')}` : ''}.`),
+        }
+      }
+      case 'look': return { do: 'look how much empty space is left on top; if they ship it like this they pay for that air', plain: pick('देखो, ऊपर इतनी जगह खाली है।', 'See the empty space on top.') }
+      case 'cut': return { do: 'cut straight down all four corners of the box to this height, then fold the sides there', cut_down_to: `${cm(plan.cutTo!)} cm above the table`, plain: pick(`चारों कोने ऊपर से ${cm(plan.cutTo!)} cm तक काटो।`, `Cut all four corners down to ${cm(plan.cutTo!)} cm.`) }
+      case 'close': return { do: 'fold the short sides in, then the long sides over them', plain: pick('पहले छोटी साइड मोड़ो, फिर बड़ी साइड।', 'Fold the short sides in, then the long ones.') }
+      case 'label': return { do: 'tape it shut and stick the label on; it is done', courier_price: rs(plan.bill.cost), plain: pick(`टेप लगाओ, लेबल चिपकाओ। खर्च ${rs(plan.bill.cost)}।`, `Tape it, stick the label on. It ships for ${rs(plan.bill.cost)}.`) }
+      default: return { do: 'watch', plain: '' }
+    }
+  })
+}
