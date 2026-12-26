@@ -62,3 +62,16 @@ describe('the demo order', () => {
     expect(loose.verdicts.find((v) => v.cartonId === 'medium')!.plan).not.toBeNull()
   })
 })
+
+describe('the checker itself', () => {
+  const plan = solve({ ...base, order: FIRST_ORDER }).best!
+  const broken = (f: (p: typeof plan) => void) => { const c = structuredClone(plan); f(c); return audit(c, FIRST_ORDER, PRODUCTS).join('; ') }
+  it('catches every kind of bad packing', () => {
+    expect(broken((p) => { p.placements[1]!.x -= 5 })).toMatch(/overlaps/)
+    expect(broken((p) => { p.placements[1]!.x += 50 })).toMatch(/pokes through/)
+    expect(broken((p) => { p.placements.pop() })).toMatch(/1 packed, 2 ordered/)
+    expect(broken((p) => { p.placements[0]!.dx -= 10 })).toMatch(/changed size/)
+    expect(broken((p) => { p.inner.h = 500; Object.assign(p.placements[1]!, { x: 0, y: 0, z: 68 }) })).toMatch(/sits on/)
+    expect(broken((p) => { const a = p.placements[0]!; [a.dx, a.dz] = [a.dz, a.dx] })).toMatch(/not upright/)
+  })
+})
