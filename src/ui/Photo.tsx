@@ -30,3 +30,21 @@ export function Snap({ kind = null, className, children }: { kind?: Kind | null;
     </label>
   )
 }
+
+const LONG = 1280
+const open = (file: Blob) => createImageBitmap(file, { imageOrientation: 'from-image' })
+/** A piece of the photo, given in shares of its width and height, no longer than LONG. */
+function piece(bmp: ImageBitmap, [x, y, w, h]: [number, number, number, number] = [0, 0, 1, 1]) {
+  const pw = w * bmp.width, ph = h * bmp.height, s = Math.min(1, LONG / Math.max(pw, ph)), c = document.createElement('canvas')
+  c.width = Math.max(1, Math.round(pw * s)); c.height = Math.max(1, Math.round(ph * s))
+  c.getContext('2d', { willReadFrequently: true })!.drawImage(bmp, x * bmp.width, y * bmp.height, pw, ph, 0, 0, c.width, c.height)
+  return c
+}
+const jpeg = (c: HTMLCanvasElement) => new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('no jpeg'))), 'image/jpeg', 0.86))
+function look(jpg: Blob, signal: AbortSignal): Promise<Seen>
+function look(jpg: Blob, signal: AbortSignal, quick: true): Promise<Seen | null>
+async function look(jpg: Blob, signal: AbortSignal, quick?: true): Promise<Seen | null> {
+  const r = await fetch(`/api/see${quick ? '?quick' : ''}`, { method: 'POST', body: jpg, headers: { 'content-type': 'image/jpeg' }, signal })
+  if (!r.ok) throw new Error(String(r.status))
+  return r.status === 204 ? null : ((await r.json()) as Seen)
+}
