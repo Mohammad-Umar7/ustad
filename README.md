@@ -86,3 +86,9 @@ npm run dev                  # http://localhost:5187
 It deploys to Vercel as it is: set `SARVAM_API_KEY` as an environment variable. Keys stay on the server.
 
 Set `ANTHROPIC_API_KEY` as well for the Opus check on photos. Without it, or if Opus fails, Sarvam's reader does the whole job. `PHOTO_READER=sarvam` turns Opus off.
+
+## How it is built
+
+React, Three.js and GSAP in the browser. One WebSocket per person ([`server/talk.ts`](server/talk.ts)) carries microphone audio up, and moves and speech down. The packing film is a single timeline, so it can be scrubbed, replayed, or walked through one step at a time.
+
+Claude Code (Anthropic) was used to write the code. In the app, everything runs on Sarvam's platform except the photo check above.
