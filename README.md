@@ -72,3 +72,17 @@ The language model never decides a number. It can only choose from a short list 
 ## Privacy
 
 Your boxes and products are saved in your own browser. Speech, text and photos are sent to Sarvam to be understood; Dabba's server does not store them. For the Opus check, photos also go to Anthropic, which keeps API data for up to 30 days.
+
+## Run it
+
+Needs Node 22 and a [Sarvam API key](https://indus.sarvam.ai).
+
+```bash
+npm install
+cp .env.example .env.local   # then paste your key into .env.local
+npm run dev                  # http://localhost:5187
+```
+
+It deploys to Vercel as it is: set `SARVAM_API_KEY` as an environment variable. Keys stay on the server.
+
+Set `ANTHROPIC_API_KEY` as well for the Opus check on photos. Without it, or if Opus fails, Sarvam's reader does the whole job. `PHOTO_READER=sarvam` turns Opus off.
