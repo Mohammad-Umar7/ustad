@@ -54,3 +54,10 @@ test('shaky marks stay within about a centimetre in ten', () => {
   offs.sort((a, b) => a - b)
   expect(offs[Math.floor(offs.length / 2)]!).toBeLessThan(0.05); expect(offs[Math.floor(offs.length * 0.9)]!).toBeLessThan(0.12)
 })
+test('one corner in the wrong place is spotted and ignored', () => {
+  for (const [side, i] of [['top', 0], ['top', 2], ['foot', 0]] as const) {
+    const { marks } = photo(0.75, 380, 360, [170, 125, 52], 0.5, 0.2), k = side === 'foot' ? marks.foot.findIndex(Boolean) : i
+    const bad = { ...marks, [side]: marks[side].map((p, j) => (j === k && p ? [p[0] + 0.06, p[1] - 0.05] : p)) } as Marks, got = measure(bad)!
+    near(got.size.l, 170, 0.04, `length without ${side} ${k}`); near(got.size.w, 125, 0.04, 'width'); near(got.size.h, 52, 0.08, 'height')
+  }
+})
