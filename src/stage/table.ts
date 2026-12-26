@@ -64,3 +64,29 @@ export function studio(renderer: THREE.WebGLRenderer) {
   p.dispose()
   return t
 }
+
+export interface Band { from: number; to: number; cost: number; billed: number }
+
+/** The ruler that measures height in rupees. */
+export class PriceRuler {
+  readonly group = new THREE.Group()
+  readonly grip = new THREE.Group()
+  readonly W = 0.5
+  private face: THREE.Mesh; private lit: THREE.Mesh; private back: THREE.Mesh
+  private faceMat = new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true })
+  private litMat = new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true })
+  bands: Band[] = []
+  top = 1
+  private key = ''
+  constructor() {
+    this.back = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.03), new THREE.MeshStandardMaterial({ color: '#d9d4c8', roughness: 0.6, transparent: true }))
+    this.face = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.faceMat); this.lit = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.litMat)
+    this.face.position.z = 0.017; this.lit.position.z = 0.021
+    this.group.add(this.back, this.face, this.lit)
+    const knob = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.2, 6, 16), new THREE.MeshStandardMaterial({ color: '#ff4f12', roughness: 0.42 }))
+    knob.rotation.z = Math.PI / 2
+    this.grip.add(knob)
+    for (const x of [-0.06, 0, 0.06]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.09, 0.02), new THREE.MeshBasicMaterial({ color: '#8f2400' })); r.position.set(x, 0, 0.08); this.grip.add(r) }
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.5, 0.5), new THREE.MeshBasicMaterial({ visible: false })); hit.name = 'grip'; this.grip.add(hit)
+  }
+}
