@@ -55,3 +55,25 @@ function giftBox(p: Product) {
   g.add(base, lid, face)
   return g
 }
+
+function sachet(p: Product) {
+  const g = new THREE.Group(); const { l, w, h } = p.size
+  const art = paper('#e8c9a0', (c, W, H) => {
+    c.fillStyle = '#b3352b'; c.fillRect(0, 0, W, H * 0.3)
+    c.fillStyle = '#f7ecd9'; c.font = font(74, 700); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('wax melt', 34, H * 0.155)
+    c.fillStyle = '#4a2a1a'; c.font = font(40, 600); c.fillText('mogra', 34, H * 0.47); c.font = font(27, 500); c.fillText('free sample, 40 g', 34, H * 0.62)
+    c.strokeStyle = 'rgba(74,42,26,.35)'; c.lineWidth = 2
+    for (let x = 0; x < W; x += 9) { c.beginPath(); c.moveTo(x, H * 0.93); c.lineTo(x, H); c.stroke(); c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H * 0.045); c.stroke() }
+  }, 784, 464)
+  const geo = new THREE.BoxGeometry(l * U, h * U, w * U, 24, 1, 16)
+  const pos = geo.attributes.position!
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) / (l * U), z = pos.getZ(i) / (w * U)
+    const puff = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(x) * 2, 4)), 0.8) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(z) * 2, 4)), 0.8)
+    pos.setY(i, pos.getY(i) * (0.14 + 0.86 * puff))
+  }
+  geo.computeVertexNormals()
+  const m = std({ map: art, roughness: 0.62 }), s = std({ color: '#d8b88c' })
+  g.add(mesh(geo, [s, s, m, m, s, s]))
+  return g
+}
