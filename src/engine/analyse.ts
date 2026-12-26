@@ -37,3 +37,47 @@ export function biggestGap(plan: Plan): Block | null {
       }
   return best
 }
+
+const span = (a: number, al: number, b: number, bl: number) => Math.min(a + al, b + bl) - Math.max(a, b)
+function meet(a: Block, b: Block): Block | null {
+  const dx = span(a.x, a.dx, b.x, b.dx), dy = span(a.y, a.dy, b.y, b.dy), dz = span(a.z, a.dz, b.z, b.dz)
+  if (dx < 0.01 || dy < 0.01 || dz < 0.01) return null
+  return { x: Math.max(a.x, b.x), y: Math.max(a.y, b.y), z: Math.max(a.z, b.z), dx, dy, dz }
+}
+
+export interface Collision {
+  /** Where it was tried: the position that comes closest to fitting. */
+  at: Placement
+  hits: Block[]
+  /** Millimetres missing in the best direction. */
+  short: number
+  axis: 'length' | 'width' | 'height'
+}
+
+/** Pushes one more item into a finished parcel and reports exactly what it hits. */
+export function collide(plan: Plan, carton: Carton, extra: Product): Collision | null {
+  const full = innerOf(carton.outer, carton.wall)
+  const s = wrapped(extra)
+  const axes = [s.l, s.w, s.h]
+  const turns: Turn[] = extra.upright ? [[0, 1, 2], [1, 0, 2]] : [[0, 1, 2], [1, 0, 2], [0, 2, 1], [2, 0, 1], [1, 2, 0], [2, 1, 0]]
+  let best: (Collision & { score: number }) | null = null
+  for (const turn of turns) {
+    const [dx, dy, dz] = turn.map((a) => axes[a]!) as [number, number, number]
+    if (dx > full.l || dy > full.w || dz > full.h) continue
+    const xs = [0, full.l - dx, ...plan.placements.map((p) => p.x + p.dx)].filter((v) => v >= 0 && v + dx <= full.l)
+    const ys = [0, full.w - dy, ...plan.placements.map((p) => p.y + p.dy)].filter((v) => v >= 0 && v + dy <= full.w)
+    for (const x of xs) for (const y of ys) {
+      const at: Placement = { uid: `${extra.id}#x`, productId: extra.id, x, y, z: 0, dx, dy, dz, turn, pad: extra.pad }
+      const hits = plan.placements.flatMap((p) => meet(at, p) ?? [])
+      if (!hits.length) continue
+      // How far the floor would have to grow for it to sit beside everything it hits.
+      const alongX = Math.max(...hits.map((h) => h.dx)), alongY = Math.max(...hits.map((h) => h.dy))
+      const short = Math.ceil(Math.min(alongX, alongY))
+      const score = short * 1e6 + hits.reduce((v, h) => v + h.dx * h.dy * h.dz, 0) / 1e3
+      if (!best || score < best.score) best = { at, hits, short, axis: alongX <= alongY ? 'length' : 'width', score }
+    }
+  }
+  if (!best) return null
+  const { score: _score, ...rest } = best
+  return rest
+}
