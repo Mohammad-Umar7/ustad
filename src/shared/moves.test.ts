@@ -26,3 +26,6 @@ test('while packing together, loose wording steers the steps', () => {
   for (const [said, op] of [['पिछला वाला फिर से', 'back'], ['ok done', 'next'], ['हाँ हो गया', 'next'], ['say that again', 'repeat'], ['एक बार फिर से बोलो', 'repeat'], ['go back', 'back'], ['ஆயிடுச்சு, அடுத்தது', 'next'], ['ठीक है', 'next']] as const) expect(quick(said, true)?.op, said).toBe(op)
   for (const said of ['add 1 more gift box', 'how much is it?', 'कितना पैसा लगेगा?']) expect(quick(said, true), said).toBeNull()
 })
+test('weights are understood the way people say them', () => {
+  expect(gramsIn('300 gram')).toBe(300); expect(gramsIn('1.2 kilo ka hai')).toBe(1200); expect(gramsIn('आधा किलो')).toBe(500); expect(gramsIn('450 ग्राम है')).toBe(450); expect(gramsIn('पता नहीं')).toBeNull()
+})
