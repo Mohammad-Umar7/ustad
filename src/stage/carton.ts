@@ -287,3 +287,18 @@ export class CartonRig {
     })
   }
 }
+
+function makeKnife() {
+  const g = new THREE.Group()
+  const steel = new THREE.MeshStandardMaterial({ color: '#dfe3e6', metalness: 0.95, roughness: 0.22 })
+  const grip = new THREE.MeshStandardMaterial({ color: '#26241f', roughness: 0.55 })
+  const accent = new THREE.MeshStandardMaterial({ color: '#f2b705', roughness: 0.5 })
+  const shape = new THREE.Shape(); shape.moveTo(-0.045, 0); shape.lineTo(0.05, 0.11); shape.lineTo(0.05, 0.42); shape.lineTo(-0.045, 0.42); shape.closePath()
+  const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.008, bevelEnabled: false }), steel)
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 1.0, 6, 14), grip); body.position.set(0.002, 0.96, 0); body.scale.z = 0.62
+  const slide = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.035), accent); slide.position.set(0.004, 0.86, 0.05)
+  for (const m of [blade, body, slide]) m.castShadow = true
+  const tilt = new THREE.Group(); tilt.add(blade, body, slide); tilt.rotation.set(0.62, HALF, 0, 'YXZ')
+  g.add(tilt); g.visible = false
+  return g
+}
