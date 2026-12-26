@@ -88,3 +88,12 @@ export function invented(reply: string, facts: unknown): number[] {
   for (const n of [1, 2]) ok.add(n.toFixed(2))
   return numbersIn(reply).filter((n) => !ok.has(n.toFixed(2)))
 }
+
+/**
+ * Do these packing lines still belong to these steps? Now and then the model splits one step in two and
+ * everything after it slides along. The cutting height and the price have to turn up in their own lines.
+ */
+export const inStep = (lines: string[], steps: Record<string, unknown>[]) => lines.length === steps.length && steps.every((s, i) => {
+  const key = s.cut_down_to ?? s.courier_price; if (key === undefined) return true
+  const n = numbersIn(String(key))[0]; return n === undefined || numbersIn(lines[i]!).some((x) => Math.abs(x - n) < 0.001)
+})
