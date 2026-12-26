@@ -46,3 +46,8 @@ export interface Courier {
   firstSlab: number
   nextSlab: number
 }
+
+export interface OrderLine { productId: string; qty: number }
+
+/** Which product axis ends up along the carton's length, width and height. */
+export type Turn = readonly [0 | 1 | 2, 0 | 1 | 2, 0 | 1 | 2]
