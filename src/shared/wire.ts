@@ -31,3 +31,15 @@ export type Down =
   | { t: 'lines'; id: number; lines: string[] }
   | { t: 'said'; id: number }
   | { t: 'sorry'; id: number; why: 'busy' | 'offline' | 'limit' }
+
+/** Speech frames are raw 24 kHz PCM behind a four-byte turn id. */
+export const VOICE_RATE = 24000
+export const MIC_RATE = 16000
+
+export const LANGS = {
+  hi: { name: 'हिन्दी', en: 'Hindi' }, en: { name: 'English', en: 'English' }, ta: { name: 'தமிழ்', en: 'Tamil' }, te: { name: 'తెలుగు', en: 'Telugu' },
+  bn: { name: 'বাংলা', en: 'Bengali' }, mr: { name: 'मराठी', en: 'Marathi' }, gu: { name: 'ગુજરાતી', en: 'Gujarati' }, kn: { name: 'ಕನ್ನಡ', en: 'Kannada' },
+  ml: { name: 'മലയാളം', en: 'Malayalam' }, pa: { name: 'ਪੰਜਾਬੀ', en: 'Punjabi' }, or: { name: 'ଓଡ଼ିଆ', en: 'Odia' },
+} as const
+export type Lang = keyof typeof LANGS
+export const isLang = (s: string): s is Lang => s in LANGS
