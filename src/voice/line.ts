@@ -128,3 +128,19 @@ export async function writeSteps(steps: Record<string, unknown>[], lang: Lang): 
     send({ t: 'guide', id, steps, lang }).catch(() => { clearTimeout(t); waitingLines.delete(id); ok(plain) })
   })
 }
+
+// ── Dabba's voice ───────────────────────────────────────────────────────────
+
+let out: GainNode | null = null, tap: AnalyserNode | null = null
+let until = 0
+let playing: AudioBufferSourceNode[] = []
+let doneTimer = 0
+function player() {
+  const ctx = unlockSound()
+  if (!out) { out = ctx.createGain(); tap = ctx.createAnalyser(); tap.fftSize = 256; tap.smoothingTimeConstant = 0.72; out.connect(tap); tap.connect(ctx.destination) }
+  return ctx
+}
+// Wake the speaker on the first touch or key, so the first reply does not have to wait for it.
+for (const e of ['pointerdown', 'keydown'] as const) window.addEventListener(e, () => { player() }, { once: true })
+const talking = () => !!out && until > unlockSound().currentTime + 0.02
+const dim = (on: boolean) => { if (out) out.gain.setTargetAtTime(on ? 0.22 : 1, unlockSound().currentTime, 0.05) }
