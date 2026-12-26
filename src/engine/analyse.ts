@@ -104,3 +104,6 @@ export function ifStackingAllowed(input: SolveInput): Solution | null {
   if (!input.products.some((p) => ids.has(p.id) && p.noStack)) return null
   return solve({ ...input, products: input.products.map((p) => ({ ...p, noStack: false })) })
 }
+
+export const cm = (mm: number) => Math.round(mm) / 10
+export const dimsCm = (d: Dims) => `${cm(d.l)} × ${cm(d.w)} × ${cm(d.h)}`
