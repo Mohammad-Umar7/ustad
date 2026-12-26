@@ -46,3 +46,22 @@ const overlapArea = (a: Placement, b: Placement) =>
   Math.max(0, over1(a.x, a.x + a.dx, b.x, b.x + b.dx)) * Math.max(0, over1(a.y, a.y + a.dy, b.y, b.y + b.dy))
 const clash = (a: Placement, b: Placement) =>
   over1(a.x, a.x + a.dx, b.x, b.x + b.dx) > EPS && over1(a.y, a.y + a.dy, b.y, b.y + b.dy) > EPS && over1(a.z, a.z + a.dz, b.z, b.z + b.dz) > EPS
+
+/** Is `p` allowed where it is, given what is already in the box? */
+function legal(p: Placement, item: Product, placed: Placement[], byId: Map<string, Product>): boolean {
+  let held = 0
+  for (const q of placed) {
+    if (clash(p, q)) return false
+    const area = overlapArea(p, q)
+    if (area <= EPS) continue
+    const below = byId.get(q.productId)!
+    if (q.z + q.dz <= p.z + EPS) {
+      if (below.noStack) return false
+      if (Math.abs(q.z + q.dz - p.z) < EPS) {
+        if (item.weight > below.weight * 1.5) return false
+        held += area
+      }
+    } else if (item.noStack) return false
+  }
+  return p.z < EPS || held >= SUPPORT * p.dx * p.dy
+}
