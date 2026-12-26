@@ -60,3 +60,26 @@ function Caption() {
     </div>
   )
 }
+
+/** The whole job on one strip of packing tape. Drag it like a film. */
+function Tape() {
+  const { steps, t, d, at, playing, guide } = useView()
+  const products = useShop((s) => s.products), packed = useShop((s) => !!s.sol?.best)
+  const n = steps.length
+  if (!n || !packed) return null
+  const name = (i: number) => { const s = steps[i]!; return { carton: 'Box', item: products.find((p) => p.id === s.productId)?.name ?? 'Item', clash: 'Doesn’t fit', look: 'Air inside', cut: 'Cut', close: 'Close', label: 'Label' }[s.id] }
+  // Every step gets the same width on the strip, however long it takes on the table.
+  const edge = (i: number) => (i <= 0 ? 0 : i >= n ? d : steps[i]!.at)
+  const where = at + Math.min(1, Math.max(0, (t - edge(at)) / Math.max(0.01, edge(at + 1) - edge(at))))
+  const when = (u: number) => { const i = Math.min(n - 1, Math.floor(u)); return edge(i) + (edge(i + 1) - edge(i)) * (u - i) }
+  return (
+    <div className="tape">
+      <button className="icon" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause /> : <Play />}</button>
+      <div className="strip" style={{ '--p': `${(where / n) * 100}%` } as React.CSSProperties}>
+        <div className="names">{steps.map((s, i) => <span key={i} className={`${i === at ? 'now' : ''} ${s.id === 'clash' ? 'bad' : ''}`}><b>{name(i)}</b></span>)}</div>
+        <input type="range" min={0} max={n} step={0.005} value={where} onChange={(e) => seek(when(+e.target.value))} aria-label="Packing steps" aria-valuetext={name(at)} />
+      </div>
+      {guide && <span className="of">{guide.i + 1} of {n}</span>}
+    </div>
+  )
+}
