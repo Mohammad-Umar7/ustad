@@ -38,3 +38,25 @@ function Wave() {
   }, [])
   return <canvas ref={ref} className="wave" aria-hidden="true" />
 }
+
+function Caption() {
+  const { phase, you, youDone, dabba, note, lang, mic } = useTalk()
+  const guide = useView((s) => s.guide)
+  const warn = mic === 'denied' || mic === 'failed' || mic === 'resting' ? NOTES[mic] : note && note !== 'ignored' ? NOTES[note] : ''
+  const line = dabba || you
+  if (warn) return <p className="caption note" role="status">{warn}</p>
+  if (line) return <p className={`caption ${dabba ? 'dabba' : 'you'} ${phase}`} lang={lang} aria-live="polite"><span>{line}{!dabba && !youDone && <i />}</span></p>
+  if (guide) return <p className="caption you thinking" />
+  if (mic === 'on') return <p className="caption you" lang={lang}>{note === 'ignored' ? 'Didn’t sound like it was for me. Still listening.' : 'Listening. Any language is fine.'}</p>
+  return (
+    <div className="try">
+      <label><span>Try saying it in</span>
+        <select value={lang} onChange={(e) => { if (isLang(e.target.value)) setLang(e.target.value) }}>
+          {Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
+        </select>
+      </label>
+      <div lang={lang}>{PHRASES[lang].map((p) => <button key={p} onClick={() => void ask(p)}>{p}</button>)}</div>
+      <Snap className="photo-tip"><Camera /><span>Or show it a photo, with a ₹500 note beside it for scale</span></Snap>
+    </div>
+  )
+}
