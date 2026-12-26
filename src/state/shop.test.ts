@@ -31,3 +31,16 @@ describe('what it says when something does not fit', () => {
     expect(last.facts.problem).toMatch(/no room left for another Candle gift box/)
   })
 })
+
+describe('smaller promises', () => {
+  it('keeps the seller’s own rates when switching to air and back', () => {
+    amend({ courier: { ...SURFACE, firstSlab: 40, nextSlab: 30 } })
+    go({ op: 'mode', mode: 'air' }); go({ op: 'mode', mode: 'surface' }); go({ op: 'mode', mode: 'surface' })
+    expect(useShop.getState().courier).toMatchObject({ mode: 'surface', firstSlab: 40, nextSlab: 30 })
+    amend({ courier: SURFACE }); expect(ratesFor('surface')).toEqual(SURFACE)
+  })
+  it('adds the mug even when the free sample has to stay out', () => {
+    for (const start of [{ giftbox: 2 }, { giftbox: 1 }, { giftbox: 3 }] as Record<string, number>[]) { put(start); go({ op: 'add', item: 'soap', qty: 1 }, { op: 'free', item: null }); expect(order().soap).toBe(1) }
+  })
+  it('empties', () => { go({ op: 'set', item: 'giftbox', qty: 0 }); expect(useShop.getState().sol).toBeNull() })
+})
