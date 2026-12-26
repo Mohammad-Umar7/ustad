@@ -50,3 +50,15 @@ export async function* chatStream(messages: Msg[], o: ChatOpts = {}): AsyncGener
     }
   }
 }
+
+/** Prism answers one yes/no question with a probability. Here: was that sentence meant for us? */
+export async function meantForDabba(said: string, before: string, signal?: AbortSignal): Promise<number> {
+  const r = await post('/v2/systemone', {
+    model: 'sarvam-prism',
+    state: `A shopkeeper has a hands-free packing assistant called Dabba listening on the counter. Other people and phone calls are nearby.\nJust before: ${before || 'silence'}\nNow heard: "${said}"`,
+    questions: { us: { type: 'noul', instructions: 'Is this sentence meant for the packing assistant: about the order, items, boxes, weight, price, savings, courier, how many parcels they send, packing steps, or a reply to it?' } },
+  }, signal)
+  if (!r.ok) return 1
+  const p = ((await r.json()) as { answers?: { us?: { noul?: number } } }).answers?.us?.noul
+  return typeof p === 'number' ? p : 1
+}
