@@ -85,3 +85,10 @@ export interface Plan {
   /** Empty space inside, in ml. */
   air: number
 }
+
+export type NoFit =
+  | { kind: 'too-big'; productId: string; short: number }
+  | { kind: 'volume'; need: number; have: number }
+  | { kind: 'no-room'; short: number | null }
+
+export interface Verdict { cartonId: string; plan: Plan | null; uncut: Plan | null; why: NoFit | null }
