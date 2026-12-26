@@ -16,3 +16,6 @@ export function bill(outer: Dims, actual: number, c: Courier): Bill {
   const billed = slabUp(Math.max(vol, actual), c)
   return { actual, volumetric: vol, billed, cost: price(billed, c), basis: vol > actual ? 'size' : 'weight' }
 }
+
+/** Tallest outside height that still costs the same as `billed`. */
+export const ceilingFor = (billed: number, o: Dims, c: Courier) => (billed * c.divisor) / (o.l * o.w)
