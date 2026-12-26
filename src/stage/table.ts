@@ -114,4 +114,18 @@ export class PriceRuler {
     this.face.scale.set(this.W, H, 1); this.face.position.y = H / 2
   }
   at(mm: number) { return this.bands.find((b) => mm <= b.to + 1e-6) ?? this.bands.at(-1) }
+  update(lidMm: number, show: number) {
+    this.group.visible = this.grip.visible = show > 0.01
+    if (!this.group.visible) return
+    const b = this.at(lidMm)
+    for (const m of [this.faceMat, this.litMat, this.back.material as THREE.MeshStandardMaterial]) m.opacity = show
+    this.group.scale.y = Math.max(0.001, show)
+    this.lit.visible = !!b
+    if (b) {
+      const h = (b.to - b.from) / 100
+      this.lit.scale.set(this.W, h, 1); this.lit.position.y = (b.from + b.to) / 200
+      const uv = (this.lit.geometry as THREE.PlaneGeometry).attributes.uv!
+      uv.setXY(0, 0, b.to / this.top); uv.setXY(1, 1, b.to / this.top); uv.setXY(2, 0, b.from / this.top); uv.setXY(3, 1, b.from / this.top); uv.needsUpdate = true
+    }
+  }
 }
