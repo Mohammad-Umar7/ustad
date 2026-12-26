@@ -233,3 +233,32 @@ export function solve({ order, products, cartons, courier, allowCut = true, effo
     verdicts, tried,
   }
 }
+
+/** A second opinion that shares no code path with the search. Returns every broken rule. */
+export function audit(plan: Plan, order: OrderLine[], products: Product[]): string[] {
+  const bad: string[] = []
+  const byId = new Map(products.map((p) => [p.id, p]))
+  for (const line of order) {
+    const n = plan.placements.filter((p) => p.productId === line.productId).length
+    if (n !== line.qty) bad.push(`${line.productId}: ${n} packed, ${line.qty} ordered`)
+  }
+  const { inner } = plan
+  plan.placements.forEach((p, i) => {
+    const prod = byId.get(p.productId)!
+    const real = [prod.size.l, prod.size.w, prod.size.h].map((v) => v + 2 * prod.pad).sort((a, b) => a - b).join()
+    if ([p.dx, p.dy, p.dz].sort((a, b) => a - b).join() !== real) bad.push(`${p.uid} changed size`)
+    if (p.x < -EPS || p.y < -EPS || p.z < -EPS || p.x + p.dx > inner.l + EPS || p.y + p.dy > inner.w + EPS || p.z + p.dz > inner.h + EPS) bad.push(`${p.uid} pokes through the carton`)
+    if (prod.upright && Math.abs(p.dz - prod.size.h - 2 * prod.pad) > EPS) bad.push(`${p.uid} is not upright`)
+    plan.placements.forEach((q, j) => {
+      if (j <= i) return
+      const apart = p.x + p.dx <= q.x + EPS || q.x + q.dx <= p.x + EPS || p.y + p.dy <= q.y + EPS || q.y + q.dy <= p.y + EPS || p.z + p.dz <= q.z + EPS || q.z + q.dz <= p.z + EPS
+      if (!apart) bad.push(`${p.uid} overlaps ${q.uid}`)
+      const shareFloor = Math.min(p.x + p.dx, q.x + q.dx) - Math.max(p.x, q.x) > EPS && Math.min(p.y + p.dy, q.y + q.dy) - Math.max(p.y, q.y) > EPS
+      if (shareFloor) {
+        const under = p.z < q.z ? p : q
+        if (byId.get(under.productId)!.noStack) bad.push(`something sits on ${under.uid}`)
+      }
+    })
+  })
+  return bad
+}
