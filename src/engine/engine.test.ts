@@ -75,3 +75,20 @@ describe('the checker itself', () => {
     expect(broken((p) => { const a = p.placements[0]!; [a.dx, a.dz] = [a.dz, a.dx] })).toMatch(/not upright/)
   })
 })
+
+describe('honesty', () => {
+  it('does not cut a carton when cutting saves nothing', () => {
+    const lead: Product = { ...PRODUCTS[2]!, id: 'lead', weight: 2300 }
+    const s = solve({ ...base, products: [lead], order: [{ productId: 'lead', qty: 1 }] })
+    expect(s.best!.cutTo).toBeNull()
+    expect(s.best!.bill.basis).toBe('weight')
+    expect(s.best!.bill.cost).toBe(s.before!.bill.cost)
+  })
+  it('says when something is simply too big', () => {
+    const big: Product = { ...PRODUCTS[0]!, id: 'big', size: { l: 600, w: 100, h: 50 } }
+    const s = solve({ ...base, products: [big], order: [{ productId: 'big', qty: 1 }] })
+    expect(s.best).toBeNull()
+    expect(s.verdicts.every((v) => v.why?.kind === 'too-big')).toBe(true)
+  })
+  it('handles an empty order', () => expect(solve({ ...base, order: [] }).best).toBeNull())
+})
