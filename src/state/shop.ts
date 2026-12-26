@@ -36,3 +36,28 @@ export const ratesFor = (mode: Courier['mode']): Courier => rates[mode] ?? (mode
 const keep = (s: Snapshot) => { rates[s.courier.mode] = s.courier; try { localStorage.setItem(KEPT, JSON.stringify({ products: s.products, cartons: s.cartons, courier: s.courier, rates })) } catch { /* full or blocked: it just will not be remembered */ } }
 
 const run = (s: Snapshot) => (s.order.length ? solve({ order: s.order, products: s.products, cartons: s.cartons, courier: s.courier, allowCut: true }) : null)
+
+const first = kept()
+export const useShop = create<Shop>(() => ({ ...first, sol: run(first), past: [], trouble: '' }))
+
+const only = (s: Shop): Snapshot => ({ products: s.products, cartons: s.cartons, order: s.order, courier: s.courier, limit: s.limit })
+export const kg = (g: number) => `${Math.round(g / 10) / 100} kg`
+export const rs = (n: number) => `₹${Math.round(n)}`
+const list = (o: OrderLine[], ps: Product[]) => o.map((l) => `${l.qty} ${ps.find((p) => p.id === l.productId)?.name ?? ''}`).join(', ')
+const slug = (name: string, taken: Set<string>) => {
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 14) || 'item'
+  let id = base; for (let n = 2; taken.has(id); n++) id = `${base}${n}`
+  return id
+}
+
+export const newProduct = (ps: Product[], name: string, l: number, w: number, h: number, grams: number, also: Partial<Product> = {}): Product => ({
+  id: slug(name, new Set(ps.map((p) => p.id))), name, size: { l: Math.round(l * 10), w: Math.round(w * 10), h: Math.round(h * 10) }, weight: Math.round(grams), pad: 5, upright: false, noStack: false, look: 'plain', ...also,
+})
+export const newCarton = (cs: Carton[], l: number, w: number, h: number): Carton => {
+  const [a, b] = l >= w ? [l, w] : [w, l]
+  let n = 1; while (cs.some((c) => c.id === `own${n > 1 ? n : ''}`)) n++
+  return {
+    id: `own${n > 1 ? n : ''}`, name: `Own${n > 1 ? ` ${n}` : ''}`, outer: { l: Math.round(a * 10), w: Math.round(b * 10), h: Math.round(h * 10) }, wall: 3, cuttable: true,
+    tare: Math.round(0.045 * (2 * (a + b) * h + 2 * (a * b + b * b))),
+  }
+}
