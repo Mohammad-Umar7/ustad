@@ -43,3 +43,12 @@ export const LANGS = {
 } as const
 export type Lang = keyof typeof LANGS
 export const isLang = (s: string): s is Lang => s in LANGS
+
+/** What the photo model points at. Points are 0..1000 across and down the photo. */
+export type Ref = '500' | 'card' | 'a4' | 'none'
+export interface Seen {
+  name: string; kind: 'item' | 'carton'; shape: 'box' | 'round'; grams: number | null; fragile: boolean
+  /** The note is there, but part of it is outside the photo. */
+  refCut?: boolean
+  ref: Ref; refCorners: [number, number][]; top: [number, number][]; foot: ([number, number] | null)[]; outline: [number, number, number, number]; body: [number, number]
+}
