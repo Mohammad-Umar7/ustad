@@ -33,3 +33,18 @@ export interface Cue { tl: gsap.core.Timeline; steps: Step[] }
 /** Where the camera settles once the parcel is closed. */
 export const HOME = { az: 0.62, el: 0.42 }
 export const homePts = (plan: Plan, c: Carton) => [...boxPts(c.outer, (plan.cutTo ?? c.outer.h) * U, 0, 0, 0.3), ...rulerPts(c.outer, Math.max(plan.cutTo ?? 0, c.outer.h * 0.8) * U, HOME.az)]
+
+/** Every price between the table and the top of the uncut carton. */
+export function bandsFor(o: Dims, actual: number, c: Courier, topMm: number): Band[] {
+  const bands: Band[] = []
+  const per = (c.slab * c.divisor) / (o.l * o.w)
+  const least = slabUp(actual, c)
+  let from = 0
+  for (let billed = least; from < topMm && bands.length < 40; billed += c.slab) {
+    const to = Math.min(topMm, (billed / c.slab) * per)
+    if (to > from) bands.push({ from, to, cost: price(billed, c), billed })
+    from = to
+  }
+  void volumetric
+  return bands
+}
