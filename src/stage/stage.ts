@@ -129,4 +129,56 @@ export class Stage {
   settle() { this.seen.az = this.shot.az + this.user.az }
   /** Gives the camera back to the director. */
   recentre(d = 0.9) { gsap.to(this.user, { az: 0, el: 0, zoom: 1, duration: d, ease: 'power3.inOut', onUpdate: () => this.touch() }) }
+
+  private bindPointer() {
+    const c = this.canvas
+    const active = new Map<number, { x: number; y: number }>()
+    let mode: 'orbit' | 'lid' | null = null
+    let pinch = 0
+    let grabbed = 0
+    const lidAt = (y: number) => {
+      // The grip slides on a vertical line; follow the pointer in screen space.
+      const p = this.ruler.group.position, a = new THREE.Vector3(p.x, 0, p.z), b = new THREE.Vector3(p.x, 1, p.z)
+      const ya = this.toScreen(a).y, yb = this.toScreen(b).y
+      return ((y - ya) / (yb - ya)) * 100
+    }
+    const over = (x: number, y: number) => {
+      if (!this.canDrag || !this.ruler.grip.visible) return false
+      this.ray.setFromCamera(new THREE.Vector2((x / this.size.w) * 2 - 1, -(y / this.size.h) * 2 + 1), this.camera)
+      return this.ray.intersectObjects(this.ruler.grip.children, false).length > 0
+    }
+    c.addEventListener('pointerdown', (e) => {
+      active.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); c.setPointerCapture(e.pointerId)
+      if (active.size === 1) {
+        mode = over(e.offsetX, e.offsetY) ? 'lid' : 'orbit'
+        if (mode === 'lid') { grabbed = lidAt(e.offsetY) - this.fx.lid; this.onDrag('start', this.fx.lid) }
+        c.style.cursor = 'grabbing'
+      } else { mode = 'orbit'; pinch = 0 }
+    })
+    c.addEventListener('pointermove', (e) => {
+      const was = active.get(e.pointerId)
+      if (!was) { c.style.cursor = over(e.offsetX, e.offsetY) ? 'ns-resize' : 'grab'; return }
+      const dx = e.offsetX - was.x, dy = e.offsetY - was.y
+      active.set(e.pointerId, { x: e.offsetX, y: e.offsetY })
+      if (active.size === 2) {
+        const [a, b] = [...active.values()] as [{ x: number; y: number }, { x: number; y: number }]
+        const d = Math.hypot(a.x - b.x, a.y - b.y)
+        if (pinch) this.user.zoom = clamp(this.user.zoom * (d / pinch), 0.6, 2.4)
+        pinch = d
+      } else if (mode === 'lid') this.dragLid(lidAt(e.offsetY) - grabbed)
+      else {
+        this.user.az -= dx * 0.0062
+        this.user.el = clamp(this.user.el + dy * 0.0048, 0.05 - this.shot.el, 1.45 - this.shot.el)
+      }
+      this.touch(20)
+    })
+    const up = (e: PointerEvent) => {
+      active.delete(e.pointerId); pinch = 0
+      if (mode === 'lid') this.onDrag('end', this.fx.lid)
+      if (!active.size) { mode = null; c.style.cursor = 'grab' }
+    }
+    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up)
+    c.addEventListener('wheel', (e) => { e.preventDefault(); this.user.zoom = clamp(this.user.zoom * Math.exp(-e.deltaY * 0.0011), 0.6, 2.4); this.touch(20) }, { passive: false })
+    c.addEventListener('dblclick', () => this.recentre())
+  }
 }
