@@ -32,3 +32,29 @@ const SCHEMA = {
 }
 
 const isPt = (p: unknown): p is [number, number] => Array.isArray(p) && p.length === 2 && p.every((v) => typeof v === 'number' && v >= -50 && v <= 1050)
+
+type P = [number, number]
+type Raw = Omit<Seen, 'foot'> & { base?: unknown }
+/** Which bottom corner hangs under which top corner. The model is good at the points and bad at the pairing. */
+export function pair(top: P[], base: P[], outline: Seen['outline']): (P | null)[] {
+  if (top.length !== 4) return []
+  const foot: (P | null)[] = [null, null, null, null], back = top.reduce((m, p, i) => (p[1] < top[m]![1] ? i : m), 0), front = top.reduce((m, p, i) => (p[1] > top[m]![1] ? i : m), 0)
+  const near = base.filter((b) => top.every((t) => Math.hypot(t[0] - b[0], t[1] - b[1]) > 9))
+    .flatMap((b) => top.map((t, i) => ({ b, i, dx: Math.abs(t[0] - b[0]) })).filter(({ i, dx }) => i !== back && dx < 60 && b[1] > top[i]![1] + 8)).sort((a, b) => a.dx - b.dx)
+  const used = new Set<P>()
+  for (const { b, i } of near) if (!foot[i] && !used.has(b)) { foot[i] = b; used.add(b) }
+  // The lowest point of the outline is where the nearest corner stands.
+  if (!foot[front]) foot[front] = [top[front]![0], outline[3]]
+  return foot
+}
+
+async function ask(photo: string, temperature: number, signal?: AbortSignal): Promise<Raw> {
+  const r = await post('/v2/chat/completions', {
+    model: 'qwen38-27b', temperature, max_tokens: 900, reasoning_effort: 'none',
+    response_format: { type: 'json_schema', json_schema: { name: 'seen', schema: SCHEMA, strict: true } },
+    messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: photo } }, { type: 'text', text: ASK }] }],
+  }, signal)
+  if (!r.ok) throw new Error(`look ${r.status}`)
+  const text = ((await r.json()) as { choices: { message: { content: string | null } }[] }).choices[0]?.message.content ?? ''
+  return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)) as Raw
+}
