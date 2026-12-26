@@ -78,3 +78,55 @@ export async function voice(text: string, lang: Lang, signal?: AbortSignal): Pro
   if (!r.ok || !r.body) throw new Error(`voice ${r.status}`)
   return r.body as unknown as AsyncIterable<Uint8Array>
 }
+
+export interface EarEvents {
+  open(): void
+  start(): void
+  end(): void
+  partial(text: string): void
+  final(text: string, lang: string): void
+  close(failed: boolean): void
+}
+
+/** A live line to Saaras. Audio goes in as it is spoken, words come out as they are understood. */
+export class Ear {
+  private ws: WebSocket
+  private ready = false
+  private waiting: Buffer[] = []
+  private ended = false
+  constructor(keyterms: string[], on: EarEvents) {
+    const q = new URLSearchParams({
+      model: 'saaras:v4', language_code: 'auto', stream_type: 'fast', mode: 'codemix', endpointing: 'vad', encoding: 'linear16', sample_rate: String(MIC_RATE),
+      silence_duration_ms: '480', min_speech_duration_ms: '120', prefix_padding_ms: '240', threshold: '0.35', keyterms: JSON.stringify(keyterms.slice(0, 50)),
+    })
+    this.ws = new WebSocket(`wss://api.sarvam.ai/speech-to-text-realtime/ws?${q}`, { headers: { 'api-subscription-key': key() } })
+    this.ws.on('message', (d) => {
+      let m: { event: string; text?: string; language?: string }
+      try { m = JSON.parse(String(d)) as typeof m } catch { return }
+      if (m.event === 'session.begin') { this.ready = true; for (const b of this.waiting) this.push(b); this.waiting = []; on.open() }
+      else if (m.event === 'vad.speech_start') on.start()
+      else if (m.event === 'vad.speech_end') on.end()
+      else if (m.event === 'transcript.partial') on.partial(m.text ?? '')
+      else if (m.event === 'transcript.final') {
+        on.final(m.text ?? '', m.language ?? '')
+        // The next sentence may be in another language. Listen with fresh ears.
+        this.tune({ language_code: 'auto' })
+      }
+    })
+    this.ws.on('error', (e) => console.warn('ear', e.message))
+    this.ws.on('close', (code, why) => { if (!this.ended && !this.ready) console.warn('ear closed', code, String(why)); if (!this.ended) on.close(!this.ready); this.ended = true })
+  }
+  push(pcm: Buffer) {
+    if (!this.ready) { if (this.waiting.length < 100) this.waiting.push(pcm); return }
+    if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ event: 'audio_input', audio: pcm.toString('base64') }))
+  }
+  /** Harder to interrupt by accident while Dabba itself is talking. */
+  strict(on: boolean) {
+    this.tune({ threshold: on ? 0.6 : 0.35, min_speech_duration_ms: on ? 260 : 120 })
+  }
+  private tune(c: Record<string, unknown>) { if (this.ready && this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ event: 'config.update', ...c })) }
+  close() {
+    this.ended = true
+    if (this.ws.readyState === WebSocket.OPEN) { this.ws.send('{"event":"end"}'); setTimeout(() => this.ws.close(), 400) } else this.ws.terminate()
+  }
+}
