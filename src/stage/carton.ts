@@ -160,3 +160,50 @@ class Side {
   }
   paint(tint: THREE.Color) { for (const m of this.mats) m.emissive.copy(tint) }
 }
+
+export class CartonRig {
+  readonly group = new THREE.Group()
+  readonly body = new THREE.Group()
+  readonly pose: CartonPose
+  private sides: Side[]
+  private slits: THREE.Mesh[] = []
+  private scores: THREE.Mesh[] = []
+  readonly knife = makeKnife()
+  private tape: THREE.Group
+  private tapeTop: THREE.Mesh; private tapeEnds: THREE.Mesh[]
+  readonly label: THREE.Mesh
+  readonly labelMat: THREE.MeshStandardMaterial
+
+  constructor(readonly spec: Carton) {
+    this.pose = flatPose(spec)
+    const { l, w } = spec.outer
+    this.sides = [new Side(spec, l, true, true), new Side(spec, w, false, false), new Side(spec, l, true, true), new Side(spec, w, false, false)]
+    this.body.add(...this.sides.map((s) => s.group))
+    this.group.add(this.body)
+
+    const line = new THREE.MeshBasicMaterial({ color: ORANGE, toneMapped: false })
+    for (let i = 0; i < 4; i++) {
+      const s = new THREE.Mesh(new THREE.BoxGeometry(0.022, 1, 0.022), line); s.visible = false
+      this.slits.push(s); this.body.add(s)
+    }
+    for (let i = 0; i < 4; i++) {
+      const s = new THREE.Mesh(new THREE.BoxGeometry(1, 0.022, 0.022), line); s.visible = false
+      this.scores.push(s); this.body.add(s)
+    }
+    this.body.add(this.knife)
+
+    const tapeMat = new THREE.MeshPhysicalMaterial({ color: '#a9793f', roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.25, transparent: true, opacity: 0.86, polygonOffset: true, polygonOffsetFactor: -3 })
+    this.tape = new THREE.Group()
+    this.tapeTop = new THREE.Mesh(new THREE.BoxGeometry(1, 0.004, 0.48), tapeMat)
+    this.tapeEnds = [0, 1].map(() => new THREE.Mesh(new THREE.BoxGeometry(0.004, 1, 0.48), tapeMat))
+    this.tape.add(this.tapeTop, ...this.tapeEnds)
+    for (const m of [this.tapeTop, ...this.tapeEnds]) m.receiveShadow = true
+    this.body.add(this.tape)
+
+    this.labelMat = new THREE.MeshStandardMaterial({ roughness: 0.55, transparent: true, polygonOffset: true, polygonOffsetFactor: -4 })
+    this.label = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.7), this.labelMat)
+    this.label.receiveShadow = true
+    this.body.add(this.label)
+    this.update(new THREE.Vector3(1, 0.6, 1))
+  }
+}
