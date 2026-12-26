@@ -72,3 +72,6 @@ export function langOf(text: string, heard = ''): string {
   if (/[\u0900-\u097F]/.test(text)) return heard === 'mr' || (!heard && MARATHI.test(text)) ? 'mr' : 'hi'
   return heard && heard !== 'en' ? heard : HINGLISH.test(text) ? 'hi' : 'en'
 }
+
+/** Did it answer in the right script? Any Indian language has to show at least some of its own letters. */
+export const inScript = (text: string, lang: string) => lang === 'en' || (lang === 'hi' || lang === 'mr' ? /[\u0900-\u097F]/.test(text) : SCRIPTS.some(([re, l]) => l === lang && re.test(text)))
