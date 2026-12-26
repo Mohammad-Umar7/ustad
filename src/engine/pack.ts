@@ -194,3 +194,42 @@ function explain(items: Item[], box: Dims, need: number): NoFit {
   if (need > have) return { kind: 'volume', need: need / 1000, have: have / 1000 }
   return { kind: 'no-room', short: null }
 }
+
+export interface SolveInput { order: OrderLine[]; products: Product[]; cartons: Carton[]; courier: Courier; allowCut?: boolean; effort?: number }
+
+export function solve({ order, products, cartons, courier, allowCut = true, effort = 700_000 }: SolveInput): Solution {
+  const byId = new Map(products.map((p) => [p.id, p]))
+  const items = toItems(order, byId)
+  if (!items.length) return { best: null, before: null, verdicts: [], tried: 0 }
+  const goods = items.reduce((s, i) => s + i.product.weight, 0)
+  const need = items.reduce((s, i) => s + i.volume, 0)
+  let tried = 0
+
+  const verdicts = cartons.map<Verdict>((c) => {
+    const box = innerOf(c.outer, c.wall)
+    const why = explain(items, box, need)
+    if (why.kind !== 'no-room') return { cartonId: c.id, plan: null, uncut: null, why }
+    const budget = { left: effort }
+    // Below this height the parcel is billed by its weight, or cannot be cut at all: lower changes nothing.
+    const cost = (top: number) => bill({ ...c.outer, h: allowCut && c.cuttable ? Math.min(c.outer.h, Math.ceil(top + 4 * c.wall)) : c.outer.h }, goods + c.tare, courier).cost
+    const least = cost(Math.max(need / (box.l * box.w), ...items.map((i) => Math.min(...i.turns.map((t) => t.dz)))))
+    const found = lowestPacking(items, box, byId, budget, (top) => cost(top) <= least)
+    tried += effort - Math.max(0, budget.left)
+    if (!found) return { cartonId: c.id, plan: null, uncut: null, why }
+    const actual = goods + c.tare
+    const uncut = makePlan(c, found, false, actual, courier)
+    const cut = allowCut && c.cuttable ? makePlan(c, found, true, actual, courier) : uncut
+    // Only pick up the knife when it actually saves money.
+    return { cartonId: c.id, plan: cut.bill.cost < uncut.bill.cost ? cut : uncut, uncut, why: null }
+  })
+
+  const cheapest = (a: Plan | null, b: Plan | null) => {
+    if (!a || !b) return a ?? b
+    return (b.bill.cost - a.bill.cost || (b.cutTo ? 1 : 0) - (a.cutTo ? 1 : 0) || b.air - a.air) > 0 ? a : b
+  }
+  return {
+    best: verdicts.reduce<Plan | null>((m, v) => cheapest(m, v.plan), null),
+    before: verdicts.reduce<Plan | null>((m, v) => cheapest(m, v.uncut), null),
+    verdicts, tried,
+  }
+}
