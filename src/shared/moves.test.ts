@@ -18,3 +18,11 @@ test('a question next to a change is answered by the change', () => {
 test('a free sample named in a list of things to ship is packed with them', () => {
   expect(parseMoves('clear\nset giftbox 2\nfree sachet', items)).toEqual([{ op: 'clear' }, { op: 'set', item: 'giftbox', qty: 2 }, { op: 'set', item: 'sachet', qty: 1 }])
 })
+test('short commands skip the model', () => {
+  for (const [said, op] of [['next', 'next'], ['हो गया।', 'next'], ['அடுத்து', 'next'], ['फिर से', 'repeat'], ['रुको', 'stop']] as const) expect(quick(said)?.op, said).toBe(op)
+  for (const said of ['add one more', 'आगे वाला mug हटा दो', 'what is next to the mug?']) expect(quick(said), said).toBeNull()
+})
+test('while packing together, loose wording steers the steps', () => {
+  for (const [said, op] of [['पिछला वाला फिर से', 'back'], ['ok done', 'next'], ['हाँ हो गया', 'next'], ['say that again', 'repeat'], ['एक बार फिर से बोलो', 'repeat'], ['go back', 'back'], ['ஆயிடுச்சு, அடுத்தது', 'next'], ['ठीक है', 'next']] as const) expect(quick(said, true)?.op, said).toBe(op)
+  for (const said of ['add 1 more gift box', 'how much is it?', 'कितना पैसा लगेगा?']) expect(quick(said, true), said).toBeNull()
+})
