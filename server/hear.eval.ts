@@ -52,3 +52,26 @@ const cases: [string, string, string][] = [
   ['हे उघडून दाखव', 'mr', 'inside'],
   ['make it under 500 grams', 'en', 'limit 500'],
 ]
+const [part, of] = (process.argv[2] ?? '1/1').split('/').map(Number) as [number, number]
+const known = new Set(PRODUCTS.map((p) => p.id))
+const times: number[] = []
+let ok = 0
+await Promise.all([0].map(async () => {
+  for (let i = part - 1; i < cases.length; i += of) {
+    const [said, lang, want] = cases[i]!
+    await new Promise((ok) => setTimeout(ok, 850))
+    const t0 = performance.now()
+    const raw = await chat(hearTurns(table, said), { maxTokens: 120, stop: ['end'] })
+    const ms = performance.now() - t0; times.push(ms)
+    const got = parseMoves(raw, known, new Set(['small', 'medium', 'large']))
+    const flat = (m: Move) => Object.values(m).map((v) => (typeof v === 'string' && v.includes(' ') ? `"${v}"` : v ?? '')).join(' ').trim()
+    const line = got.map(flat).join('|')
+    const spoke = langOf(said)
+    const good = line === want && spoke === lang
+    if (good) ok++
+    console.log(`${good ? 'ok  ' : 'MISS'} ${Math.round(ms)}ms  ${said.slice(0, 60)}${good ? '' : `\n       want ${lang} ${want}\n       got  ${spoke} ${line}`}`)
+  }
+}))
+times.sort((a, b) => a - b)
+console.log(`${ok}/${times.length} exact · median ${Math.round(times[times.length >> 1]!)} ms`)
+export {}
