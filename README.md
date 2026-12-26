@@ -68,3 +68,7 @@ The language model never decides a number. It can only choose from a short list 
   When it is not sure it can be far off, which is why it asks.
 - Things that aren't boxes are packed as the box that would fit around them.
 - The wording in languages other than Hindi and English has not been checked by native speakers yet.
+
+## Privacy
+
+Your boxes and products are saved in your own browser. Speech, text and photos are sent to Sarvam to be understood; Dabba's server does not store them. For the Opus check, photos also go to Anthropic, which keeps API data for up to 30 days.
