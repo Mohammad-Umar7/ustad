@@ -164,3 +164,11 @@ label:has(> .hide:focus-visible) { outline: 2px solid var(--ink); outline-offset
   .count { grid-template-columns: 44px 30px 44px; height: 44px } .count button { height: 44px } .marks button { min-height: 40px }
   .sizes input { height: 44px; font-size: 16px } .small { height: 44px } .more { min-height: 46px }
 }
+/* A phone lying on its side: words on the left, the box on the right. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .side { right: auto; width: min(360px, 46vw); top: 48px } h1 { top: 10px; font-size: 26px }
+  .dock { right: auto; width: min(400px, 48vw); bottom: 10px; gap: 6px } .row { margin-bottom: 0; height: 48px } .caption { font-size: 18px; min-height: 0 } .try button:nth-child(n+2), .photo-tip { display: none } .strip { height: 34px }
+  .handle { left: auto; right: 10px; bottom: 8px; width: 210px; height: 40px; border: 2px solid var(--ink) } .left { left: auto; right: 0; bottom: 0; width: 360px; max-height: calc(100dvh - 60px); padding-bottom: 60px; border-left: 2px solid var(--ink) } .sheet .handle { background: var(--mat) }
+  .photo[open] { grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: 1fr }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important } }
