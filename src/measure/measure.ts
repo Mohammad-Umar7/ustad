@@ -71,3 +71,26 @@ function settle(p0: V, errs: (p: V) => V, free: number[], rounds: number): { p: 
   }
   return { p, cost }
 }
+
+const miss = (out: V, a: Pt, b: Pt, by = BLUR) => { out.push((a[0] - b[0]) / by, (a[1] - b[1]) / by) }
+const lens = (p: V) => (p[0]! - Math.log(FOCAL)) / FOCAL_SPREAD
+const clockwise = <T,>(p: T[], pts: readonly Pt[]) => (area(pts) < 0 ? [p[0]!, ...p.slice(1).reverse()] : p)
+
+/** Where the camera was, from the note alone. Two answers, one for each way round it could lie. */
+function cameras(card: Pt[], real: readonly [number, number]) {
+  const mid = card.reduce((s, c) => [s[0] + c[0] / 4, s[1] + c[1] / 4] as Pt, [0, 0] as Pt), size = Math.sqrt(Math.abs(area(card)) / 2)
+  const flat = sheet(real), out: { p: V; cost: number }[] = []
+  for (const turn of [0, 1]) {
+    const seen = turn ? [...card.slice(1), card[0]!] : card
+    const errs = (p: V) => { const at = eye(p), r: V = [lens(p)]; flat.forEach(([x, y], i) => miss(r, at(x, y, 0), seen[i]!)); return r }
+    let best = { p: [] as V, cost: Infinity }
+    for (const tip of [0.35, 0.8, 1.2]) for (let k = 0; k < 6; k++) {
+      const d = (FOCAL * Math.sqrt(real[0] * real[1]) * Math.sqrt(Math.cos(tip))) / size
+      const got = settle([Math.log(FOCAL), tip, 0, (k * Math.PI) / 3, (mid[0] * d) / FOCAL, (mid[1] * d) / FOCAL, d, 0, 0, 0, 0, 0, 0], errs, [1, 2, 3, 4, 5, 6], 14)
+      // The camera has to be above the table.
+      if (got.cost < best.cost && Math.cos(got.p[1]!) > 0.05 && Math.sin(got.p[1]!) > -0.2) best = got
+    }
+    out.push(best)
+  }
+  return out.filter((o) => Number.isFinite(o.cost))
+}
