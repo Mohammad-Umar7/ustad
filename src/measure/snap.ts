@@ -102,3 +102,25 @@ function straighten(img: Pixels, ring: Pt[], real: Marks['real']): Pt[] {
   })
   return best
 }
+
+/** Pulls rough marks onto the real edges, and keeps the box whose drawn outline the photo agrees with most. `low` is how far down the thing reaches. */
+export function snap(img: Pixels, m: Marks, low?: number): { marks: Marks; found: Found | null; held: number } {
+  const S = Math.max(img.width, img.height), first = measure(m)
+  // A lid line or a printed band is a real edge too, so the box also has to reach down to where the thing ends.
+  const short = (f: Found) => (low === undefined ? 0 : Math.max(0, Math.abs(Math.max(...f.foot.map((p) => p[1])) - low) - 0.014) * 7)
+  const score = (f: Found, ref: Pt[]) => seen(img, wire(f, ref)) - f.off * 0.012 - short(f)
+  let best = { marks: m, found: first, held: first ? score(first, m.ref) : -Infinity }
+  const consider = (w: Marks) => { const f = measure(w); if (!f) return null; const v = score(f, w.ref); if (v > best.held) best = { marks: w, found: f, held: v }; return f }
+  if (m.top.some((p) => !p)) return best
+  const ref = straighten(img, m.ref, m.real), top = straighten(img, m.top as Pt[], m.real), front = top.reduce((k, p, i) => (p[1] > top[k]![1] ? i : k), 0)
+  const near = m.foot.map((p, i) => (i === front ? p : null))
+  for (const w of [{ ...m, ref, top }, { ...m, ref, top, foot: near }, { ...m, ref }]) {
+    const f = consider(w); if (!f) continue
+    // Now that the box is roughly right, look for its bottom edges where they ought to be.
+    const back = f.foot.reduce((k, p, i) => (p[1] < f.foot[k]![1] ? i : k), 0), by = f.top.map((p) => w.top.reduce((k, q, i) => (Math.hypot(q![0] - p[0], q![1] - p[1]) < Math.hypot(w.top[k]![0] - p[0], w.top[k]![1] - p[1]) ? i : k), 0))
+    const foot: (Pt | null)[] = [null, null, null, null]; f.foot.forEach((p, i) => { if (i !== back) foot[by[i]!] = p })
+    let v: Marks = { ...w, foot }; for (const k of [0.012, 0.006]) v = { ...v, foot: pull(img, v, S * k).foot }
+    consider(v)
+  }
+  return best
+}
