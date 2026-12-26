@@ -44,3 +44,23 @@ export function makeContact() {
   m.rotation.x = -Math.PI / 2; m.position.y = 0.004; m.renderOrder = 1
   return m
 }
+
+/** Two softboxes, a window and a pale room: what a product photographer would set up. */
+export function studio(renderer: THREE.WebGLRenderer) {
+  const s = new THREE.Scene()
+  const room = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    vertexShader: 'varying vec3 p; void main(){ p=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: 'varying vec3 p; void main(){ float h=p.y*.5+.5; gl_FragColor=vec4(mix(vec3(.50,.45,.39),vec3(.93,.93,.95),smoothstep(.25,.9,h))*.72,1.); }',
+  }))
+  s.add(room)
+  const box = (w: number, h: number, x: number, y: number, z: number, i: number, c = '#fff') => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide }))
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m)
+  }
+  box(9, 6, -7, 9, 5, 7, '#fff3e2'); box(5, 9, 11, 5, 2, 2.6, '#e4eeff'); box(12, 2, 0, 6, -12, 3)
+  const p = new THREE.PMREMGenerator(renderer)
+  const t = p.fromScene(s, 0.03).texture
+  p.dispose()
+  return t
+}
