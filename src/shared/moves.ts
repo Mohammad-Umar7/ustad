@@ -117,3 +117,12 @@ export function quick(text: string, guiding = false): Move | null {
   const hit = QUICK.find(([re]) => re.test(t)) ?? (guiding && t.length < 32 && !/\d/.test(t) ? STEER.find(([re]) => re.test(t)) : undefined)
   return hit ? ({ op: hit[1] } as Move) : null
 }
+
+const KILO = /kg|kilo|किलो|केजी|கிலோ|కిలో|কিলো|কেজি|કિલો|ಕಿಲೋ|കിലോ|ਕਿਲੋ|କିଲୋ/i
+/** "300 gram", "1.2 kilo", "आधा किलो": how many grams somebody just said, or null. */
+export function gramsIn(text: string): number | null {
+  const kilo = KILO.test(text), n = numbersIn(text)[0]
+  if (n === undefined) return kilo && /half|आधा|अर्धा|aadha|adha|অর্ধেক|আধা|અડધો|ਅੱਧਾ|ಅರ್ಧ|అర|அரை|അര|ଅଧ/i.test(text) ? 500 : null
+  const g = kilo ? n * 1000 : n
+  return g >= 1 && g <= 30_000 ? Math.round(g) : null
+}
