@@ -76,3 +76,16 @@ export function Rates() {
     </div>
   )
 }
+
+export function Views() {
+  const { compare: twin, inside: open } = useView()
+  const sol = useShop((s) => s.sol)
+  if (!sol?.best) return null
+  return (
+    <div className="views">
+      <button aria-pressed={open} onClick={() => inside()}><Inside />Look inside</button>
+      <button aria-pressed={twin} onClick={() => compare()}><Beside />Compare</button>
+      <button onClick={replay}><Again />Replay</button>
+    </div>
+  )
+}
