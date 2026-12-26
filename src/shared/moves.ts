@@ -59,3 +59,16 @@ export function parseMoves(text: string, known: Set<string>, boxes = new Set<str
   const doing = moves.some((m) => m.op !== 'ask' && m.op !== 'chat' && m.op !== 'none')
   return doing ? moves.filter((m) => m.op !== 'ask' && m.op !== 'chat' && m.op !== 'none') : moves.slice(0, 1)
 }
+
+const SCRIPTS: [RegExp, string][] = [
+  [/[\u0B80-\u0BFF]/, 'ta'], [/[\u0C00-\u0C7F]/, 'te'], [/[\u0980-\u09FF]/, 'bn'], [/[\u0A80-\u0AFF]/, 'gu'], [/[\u0C80-\u0CFF]/, 'kn'], [/[\u0D00-\u0D7F]/, 'ml'], [/[\u0A00-\u0A7F]/, 'pa'], [/[\u0B00-\u0B7F]/, 'or'],
+]
+const MARATHI = /(^|\s)(आहे|आहेत|नाही|हे|मला|माझ्याकडे|किती|पडेल|पाठव\S*|दाखव\S*|उघड\S*|ठेव\S*|मध्ये|आणि|काय|करा|चला|सांग\S*|दोन|तर)(?=\s|$|[?.!,])/
+const HINGLISH = /\b(hai|hain|ka|ki|ke|ko|mein|mai|nahi|nahin|mat|aur|ek|teen|kya|kitna|kitne|kitni|mere|mera|paas|bhej\w*|dikha\w*|hata\w*|nikaal\w*|nikal\w*|daal\w*|dal|karo|karke|karna|kar|rakh\w*|upar|andar|dabba|dabbe|wala|wali|chalo|rehne|isko|usko|yeh|ye|bhi|kaise|aap|tum|bas|theek|accha)\b/i
+/** Which language to answer in. `heard` is what the speech model reported, if they spoke. */
+export function langOf(text: string, heard = ''): string {
+  const script = SCRIPTS.find(([re]) => re.test(text))?.[1]
+  if (script) return script
+  if (/[\u0900-\u097F]/.test(text)) return heard === 'mr' || (!heard && MARATHI.test(text)) ? 'mr' : 'hi'
+  return heard && heard !== 'en' ? heard : HINGLISH.test(text) ? 'hi' : 'en'
+}
