@@ -58,3 +58,21 @@ function Mode({ courier }: { courier: Courier }) {
     </div>
   )
 }
+
+export function Rates() {
+  const { courier } = useShop()
+  const [open, setOpen] = useState(false)
+  const put = (k: 'firstSlab' | 'nextSlab' | 'divisor', v: string) => { const n = Number(v); if (n > 0 && n !== courier[k]) doMoves(() => amend({ courier: { ...courier, [k]: n } })) }
+  return (
+    <div className="rates">
+      <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Done' : 'Example rates. Use your courier’s'}</button>
+      {open && (
+        <div className="sizes" key={courier.mode}>
+          {([['firstSlab', 'First 500 g, ₹'], ['nextSlab', 'Each extra 500 g, ₹'], ['divisor', 'Size divisor']] as const).map(([k, label]) => (
+            <label key={k}><span>{label}</span><input type="number" min={1} defaultValue={courier[k]} onBlur={(e) => put(k, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} /></label>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
