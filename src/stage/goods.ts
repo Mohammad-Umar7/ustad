@@ -77,3 +77,15 @@ function sachet(p: Product) {
   g.add(mesh(geo, [s, s, m, m, s, s]))
   return g
 }
+
+function soap(p: Product) {
+  const g = new THREE.Group(); const { l, w, h } = p.size
+  const bar = mesh(new RoundedBoxGeometry((l - 1) * U, (h - 1) * U, (w - 1) * U, 4, 4 * U), std({ color: '#c9d3a6', roughness: 0.5 }))
+  const band = paper('#f4efe2', (c, W, H) => {
+    c.fillStyle = '#3d5a34'; c.font = font(120, 800); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('neem', W / 2, H / 2 - 14)
+    c.font = font(34, 600); c.fillText('cold pressed', W / 2, H / 2 + 74); c.fillRect(0, 0, W, 16); c.fillRect(0, H - 16, W, 16)
+  }, 480, 480)
+  const plain = std({ color: '#efe9da' }), m = std({ map: band })
+  g.add(bar, mesh(new THREE.BoxGeometry(l * 0.52 * U, h * U, w * U), [plain, plain, m, plain, plain, plain]))
+  return g
+}
