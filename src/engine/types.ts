@@ -62,3 +62,11 @@ export interface Placement {
   turn: Turn
   pad: number
 }
+
+export interface Bill {
+  actual: number
+  volumetric: number
+  billed: number
+  cost: number
+  basis: 'size' | 'weight'
+}
