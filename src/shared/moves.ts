@@ -75,3 +75,9 @@ export function langOf(text: string, heard = ''): string {
 
 /** Did it answer in the right script? Any Indian language has to show at least some of its own letters. */
 export const inScript = (text: string, lang: string) => lang === 'en' || (lang === 'hi' || lang === 'mr' ? /[\u0900-\u097F]/.test(text) : SCRIPTS.some(([re, l]) => l === lang && re.test(text)))
+
+/** Every number a sentence says out loud. Indian-script digits count too. */
+export function numbersIn(text: string): number[] {
+  const latin = text.replace(/[\u0966-\u096F\u09E6-\u09EF\u0A66-\u0A6F\u0AE6-\u0AEF\u0B66-\u0B6F\u0BE6-\u0BEF\u0C66-\u0C6F\u0CE6-\u0CEF\u0D66-\u0D6F]/g, (d) => String((d.charCodeAt(0) - 0x66) & 0xf))
+  return (latin.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => Number(n.replace(/,/g, ''))).filter(Number.isFinite)
+}
