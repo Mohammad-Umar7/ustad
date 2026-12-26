@@ -12,3 +12,24 @@ function lay([a, b, c, d]: [Pt, Pt, Pt, Pt]) {
 }
 
 const facing = (q: Pt[]) => q.reduce((s, [x, y], i) => { const n = q[(i + 1) % 4]!; return s + x * n[1] - n[0] * y }, 0) / 2
+
+function flat(img: ImageData, quad: [Pt, Pt, Pt, Pt], aspect: number): string {
+  const W = aspect >= 1 ? 384 : Math.round(384 * aspect), H = Math.max(24, aspect >= 1 ? Math.round(384 / aspect) : 384)
+  const c = document.createElement('canvas'); c.width = W; c.height = H
+  const g = c.getContext('2d')!, out = g.createImageData(W, H), at = lay(quad), { data, width, height } = img
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    // A hair inside the edge, so the table does not peek in around the rim.
+    const [px, py] = at(0.012 + (0.976 * (x + 0.5)) / W, 0.012 + (0.976 * (y + 0.5)) / H)
+    const fx = Math.min(width - 1.001, Math.max(0, px - 0.5)), fy = Math.min(height - 1.001, Math.max(0, py - 0.5)), x0 = fx | 0, y0 = fy | 0, u = fx - x0, v = fy - y0, i = (y0 * width + x0) * 4, o = (y * W + x) * 4
+    for (let k = 0; k < 3; k++) out.data[o + k] = (data[i + k]! * (1 - u) + data[i + 4 + k]! * u) * (1 - v) + (data[i + width * 4 + k]! * (1 - u) + data[i + width * 4 + 4 + k]! * u) * v
+    out.data[o + 3] = 255
+  }
+  g.putImageData(out, 0, 0)
+  return c.toDataURL('image/jpeg', 0.86)
+}
+
+const average = (img: ImageData, q: Pt[]) => {
+  const at = lay(q as [Pt, Pt, Pt, Pt]), sum = [0, 0, 0]
+  for (let i = 0; i < 144; i++) { const [x, y] = at(0.2 + 0.6 * ((i % 12) / 11), 0.2 + 0.6 * (Math.floor(i / 12) / 11)), o = (Math.min(img.height - 1, Math.max(0, y | 0)) * img.width + Math.min(img.width - 1, Math.max(0, x | 0))) * 4; for (let k = 0; k < 3; k++) sum[k]! += img.data[o + k]! / 144 }
+  return `#${sum.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`
+}
