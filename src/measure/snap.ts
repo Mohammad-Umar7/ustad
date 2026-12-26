@@ -62,3 +62,15 @@ function pull(img: Pixels, m: Marks, reach: number): Marks {
     foot: m.foot.map((p, i) => p && meet(p, F[(i + 3) % 4]!, F[i]!, V[i]!)),
   }
 }
+
+/** How much of a drawn outline lies on something you can really see, 0 to 1. */
+function seen(img: Pixels, lines: [Pt, Pt][]) {
+  const S = Math.max(img.width, img.height), px = (p: Pt): Pt => [p[0] * S + img.width / 2, p[1] * S + img.height / 2]
+  return lines.reduce((s, [a, b]) => s + (edge(img, px(a), px(b), Math.max(3, S * 0.0035))?.held ?? 0), 0) / lines.length
+}
+const loop = (r: Pt[]) => r.map((p, i): [Pt, Pt] => [p, r[(i + 1) % 4]!])
+/** Every edge of the found box that faces the camera, and the note. */
+const wire = (f: Found, ref: Pt[]): [Pt, Pt][] => {
+  const back = f.foot.reduce((m, p, i) => (p[1] < f.foot[m]![1] ? i : m), 0)
+  return [...loop(ref), ...loop(f.top), ...loop(f.foot).filter((_, i) => i !== back && (i + 1) % 4 !== back), ...f.foot.flatMap((p, i): [Pt, Pt][] => (i === back ? [] : [[p, f.top[i]!]]))]
+}
