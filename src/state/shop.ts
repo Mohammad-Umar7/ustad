@@ -90,3 +90,93 @@ function plain(lang: string, f: { price: string; saved?: string; cut?: string; p
   if (lang === 'en') return [f.problem, f.same ? `The price stays at ${f.price}.` : `Shipping comes to ${f.price}.`, f.cut && `Cut and fold the box at ${f.cut} cm.`, f.saved && `That saves ${f.saved}.`].filter(Boolean).join(' ')
   return undefined
 }
+
+/**
+ * Runs what was asked. The solver decides everything here; the language model only
+ * chose which moves to make and will only put these facts into words.
+ */
+export function apply(moves: Move[], lang: string): Outcome {
+  const now = useShop.getState(), was = now.sol?.best ?? null
+  const d: Snapshot = only(now)
+  let changed = false, asked: Show['kind'] | null = null
+  let free: { item: string | null } | null = null
+  let added: { id: string; qty: number } | null = null, adds = 0
+  const did: string[] = []
+  const name = (id: string) => d.products.find((p) => p.id === id)!.name
+
+  for (const m of moves) switch (m.op) {
+    case 'clear': d.order = []; d.limit = null; changed = true; break
+    case 'set': d.order = !m.qty ? d.order.filter((l) => l.productId !== m.item) : d.order.some((l) => l.productId === m.item) ? d.order.map((l) => (l.productId === m.item ? { ...l, qty: m.qty } : l)) : [...d.order, { productId: m.item, qty: m.qty }]; changed = true; did.push(m.qty ? `order has ${m.qty} ${name(m.item)}` : `took out every ${name(m.item)}`); break
+    case 'add': d.order = addTo(d.order, m.item, m.qty); changed = true; if (m.qty > 0) { added = { id: m.item, qty: m.qty }; adds++ } did.push(`${m.qty > 0 ? 'added' : 'took out'} ${Math.abs(m.qty)} ${name(m.item)}`); break
+    case 'new': { const p = newProduct(d.products, m.name, m.l, m.w, m.h, m.grams, m.also); d.products = [...d.products, p]; if (m.qty) d.order = addTo(d.order, p.id, m.qty); changed = true; did.push(`added ${m.qty} ${m.name}, ${dimsCm(p.size)} cm`); break }
+    case 'carton': { const c = newCarton(d.cartons, m.l, m.w, m.h); d.cartons = [...d.cartons, c]; changed = true; did.push(`they also have a ${dimsCm(c.outer)} cm box`); break }
+    case 'out': did.push(`no more ${d.cartons.find((c) => c.id === m.box)?.name ?? ''} boxes`); d.cartons = d.cartons.filter((c) => c.id !== m.box); changed = true; break
+    case 'rule': d.products = d.products.map((p) => (p.id !== m.item ? p : { ...p, noStack: m.rule === 'nostack' ? true : m.rule === 'stack' ? false : p.noStack, upright: m.rule === 'upright' ? true : m.rule === 'anyway' ? false : p.upright })); changed = true; did.push({ nostack: `nothing goes on top of ${name(m.item)}`, stack: `${name(m.item)} can be stacked`, upright: `${name(m.item)} stays upright`, anyway: `${name(m.item)} can lie on any side` }[m.rule]); break
+    case 'limit': d.limit = m.grams; changed = true; break
+    case 'mode': if (m.mode === d.courier.mode) break; d.courier = ratesFor(m.mode); changed = true; did.push(`now by ${m.mode}`); break
+    case 'free': free = { item: m.item }; break
+    case 'undo': { const back = now.past.at(-1); if (back) { useShop.setState({ past: now.past.slice(0, -1) }); Object.assign(d, back); changed = true; did.push('went back to before') } break }
+    case 'pack': asked = 'guide'; break
+    case 'ask': case 'chat': case 'none': break
+    default: asked = m.op
+  }
+
+  if (free && changed) {
+    // "Add a mug and a free sample": the mug goes in whatever happens to the sample.
+    const next = d.order.length ? run(d)?.best : null, look = { order: d.order, products: d.products, cartons: d.cartons, courier: d.courier }
+    const riders = next ? freeRiders(look, next) : [], pick = riders.find((r) => r.productId === free!.item) ?? riders[0]
+    if (pick) { d.order = addTo(d.order, pick.productId); did.push(`one ${name(pick.productId)} rides along free`) } else if (next) did.push('no free sample this time, it would raise the price')
+  } else if (free && was) {
+    const riders = freeRiders({ order: d.order, products: d.products, cartons: d.cartons, courier: d.courier }, was)
+    const pick = riders.find((r) => r.productId === free!.item) ?? riders[0]
+    if (pick) {
+      const uid = `${pick.productId}#${d.order.find((l) => l.productId === pick.productId)?.qty ?? 0}`
+      d.order = addTo(d.order, pick.productId)
+      const sol = run(d)!, best = sol.best!
+      commit(now, d, sol)
+      const price = rs(best.bill.cost)
+      return { show: { kind: 'act', plan: best, free: freshUid(was, best, pick.productId) ?? uid }, facts: { yes: `one ${name(pick.productId)} rides along free, it slides into empty space`, price_stays: price, still_room_for: `${cliff(best, d.courier).roomG} g`, plain: plain(lang, { price, same: true }) } }
+    }
+    const f = d.products.find((p) => p.freebie), more = f && run({ ...d, order: addTo(d.order, f.id) })?.best
+    return { show: { kind: 'still' }, facts: { no: 'not for free this time', price_now: rs(was.bill.cost), ...(more ? { price_with_sample: rs(more.bill.cost) } : { why: 'it does not fit' }), plain: plain(lang, { price: rs(was.bill.cost) }) } }
+  }
+
+  if (!changed) return { show: { kind: asked ?? 'still' }, facts: { ...(now.sol ? parcelFacts(now, now.sol, true) : { order: 'empty' }), ...(asked ? { did: asked } : { answer: 'answer what they asked using these facts' }), plain: was ? plain(lang, { price: rs(was.bill.cost) }) : undefined } }
+
+  if (!d.order.length) { commit(now, d, null); return { show: { kind: 'still' }, facts: { order: 'empty now, ask what they are shipping' } } }
+
+  const sol = run(d)!
+  const extra = added && adds === 1 ? d.products.find((p) => p.id === added!.id)! : null
+  const oldBox = was && now.cartons.find((c) => c.id === was.cartonId)
+
+  if (!sol.best) {
+    // Nothing they own can hold it. Show why, and leave the parcel as it was.
+    const lone = d.order.flatMap((l) => { const s = run({ ...d, order: [{ productId: l.productId, qty: 1 }] }); return s && !s.best ? [{ p: d.products.find((x) => x.id === l.productId)!, by: Math.min(...s.verdicts.map((v) => (v.why?.kind === 'too-big' ? v.why.short : Infinity))) }] : [] })[0]
+    const last = moves.reduce<Product | null>((m, x) => (x.op === 'add' && x.qty > 0 || x.op === 'set' && x.qty > 0 ? d.products.find((p) => p.id === x.item) ?? m : x.op === 'new' ? d.products.at(-1)! : m), null)
+    const why = lone ? (Number.isFinite(lone.by) ? `${lone.p.name} is ${cm(lone.by)} cm too long for the biggest box` : `${lone.p.name} does not fit in any box`)
+      : last && d.order.length + d.order[0]!.qty > 2 && !moves.some((m) => m.op === 'clear') ? `no room left for ${now.order.some((l) => l.productId === last.id) ? 'another ' : 'the '}${last.name}, even in the biggest box` : 'no box they have can hold all of this together'
+    useShop.setState({ trouble: why })
+    const hit = extra && was && oldBox ? collide(was, oldBox, extra) : null
+    return { show: hit && was ? { kind: 'act', plan: was, refuse: true, clash: { product: extra!, hit, text: `${cm(hit.short)} cm short` } } : { kind: 'still' }, facts: { problem: why, kept: 'the parcel stays as it was', try: 'split it into two parcels, or tell Dabba about a bigger box', plain: lang === 'hi' ? 'यह किसी भी बॉक्स में नहीं आएगा। दो पार्सल बना लो।' : lang === 'en' ? 'That will not fit in any box you have. Split it into two parcels.' : undefined } }
+  }
+
+  commit(now, d, sol)
+  const best = sol.best, hit = extra && was && oldBox && best.cartonId !== was.cartonId ? collide(was, oldBox, extra) : null
+  const short = hit ? cm(hit.short) : 0
+  // A whole new order is on the table for them to see. Reading it back is noise.
+  const anew = moves.some((m) => m.op === 'clear')
+  const facts: Record<string, unknown> = { did: anew ? 'packed it the way they asked' : did.join('; '), ...parcelFacts(d, sol) }
+  if (was && !anew) { const diff = best.bill.cost - was.bill.cost; facts.price_change = diff === 0 ? 'same price as before' : `${diff > 0 ? 'up' : 'down'} ${rs(Math.abs(diff))}, it was ${rs(was.bill.cost)}`; if (diff > 0) { delete facts.saved; delete facts.price_without_dabba } }
+  if (hit) facts.problem = `the extra ${name(extra!.id)} is ${short} cm short of room in the ${oldBox!.name} box, so it moves to the ${d.cartons.find((c) => c.id === best.cartonId)!.name} box`
+  if (d.limit !== null) {
+    const ok = best.bill.billed <= d.limit
+    facts.their_limit = ok ? `yes, it is billed within ${kg(d.limit)}` : `no, it cannot go under ${kg(d.limit)}, the least possible is ${kg(best.bill.billed)}`
+    if (!ok) { const loose = ifStackingAllowed({ order: d.order, products: d.products, cartons: d.cartons, courier: d.courier })?.best; if (loose && loose.bill.billed <= d.limit) facts.way_out = `if they allow stacking it comes to ${kg(loose.bill.billed)} and ${rs(loose.bill.cost)}` }
+  }
+  const saved = (sol.before?.bill.cost ?? 0) - best.bill.cost
+  facts.plain = plain(lang, {
+    price: rs(best.bill.cost), ...(best.cutTo !== null ? { cut: String(cm(best.cutTo)) } : {}), ...(saved > 0 ? { saved: rs(saved) } : {}),
+    ...(hit ? { problem: lang === 'hi' ? `${NAMES_HI[extra!.id] ?? extra!.name} के लिए ${short} cm जगह कम है, इसलिए बड़ा बॉक्स लो।` : `The extra ${extra!.name.toLowerCase()} is ${short} cm short of room, so take the bigger box.` } : {}),
+  })
+  return { show: { kind: 'act', plan: best, ...(hit ? { clash: { product: extra!, hit, text: `${short} cm short` } } : {}), fresh: anew }, facts }
+}
