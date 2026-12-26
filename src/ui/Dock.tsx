@@ -83,3 +83,34 @@ function Tape() {
     </div>
   )
 }
+
+export function Dock() {
+  const { mic, phase } = useTalk()
+  const guide = useView((s) => s.guide), has = useShop((s) => !!s.sol?.best)
+  const [text, setText] = useState('')
+  const on = mic === 'on' || mic === 'opening'
+  const submit = (e: FormEvent) => { e.preventDefault(); if (text.trim()) { void ask(text); setText('') } }
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest('input:not([type=range]),select,textarea')) return
+      const inGuide = !!useView.getState().guide
+      if (e.code === 'Space' && !(e.target as HTMLElement).closest('button')) { e.preventDefault(); if (inGuide) step(1); else if (useTalk.getState().mic === 'on') endMic(); else void startMic() }
+      else if (inGuide && e.code === 'ArrowRight') step(1)
+      else if (inGuide && e.code === 'ArrowLeft') step(-1)
+    }
+    addEventListener('keydown', key); return () => removeEventListener('keydown', key)
+  }, [])
+  return (
+    <section className="dock" aria-label="Talk to Dabba">
+      <Caption />
+      <Tape />
+      <div className="row">
+        <button className={`talk ${on ? 'on' : ''} ${phase}`} onClick={() => (on ? endMic() : void startMic())} aria-pressed={on}>
+          <Mic /><span>{mic === 'opening' ? 'Opening' : !on ? 'Talk' : phase === 'hearing' ? 'Hearing you' : phase === 'thinking' ? 'One second' : phase === 'talking' ? 'Dabba' : 'Listening'}</span>{on && <Wave />}
+        </button>
+        <form onSubmit={submit}><input value={text} onChange={(e) => setText(e.target.value)} placeholder="or type it" aria-label="Type to Dabba" maxLength={300} enterKeyHint="send" /><Snap className="icon cam"><Camera /><span className="hide">Measure from a photo</span></Snap></form>
+        {guide ? <button className="solid" onClick={() => step(1)}>{guide.i + 1 >= useView.getState().steps.length ? 'Finish' : 'Next step'}</button> : <button className="solid" disabled={!has} onClick={() => void startGuide()}>Pack with me</button>}
+      </div>
+    </section>
+  )
+}
