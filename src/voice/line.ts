@@ -61,3 +61,6 @@ useTalk.subscribe((s, was) => {
   clearTimeout(patience)
   if (s.phase === 'thinking') patience = window.setTimeout(() => { if (get().phase === 'thinking') set({ phase: 'idle', note: 'busy' }) }, 14_000)
 })
+
+export const tellTable = () => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'table', table: tableFor(guideNote()) } satisfies Up)) }
+export function setLang(lang: Lang) { localStorage.setItem('dabba-lang', lang); set({ lang }) }
