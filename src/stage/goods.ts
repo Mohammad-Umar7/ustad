@@ -119,3 +119,21 @@ function mug(p: Product) {
   const in_ = new THREE.Group(); in_.add(foot, body, handle); in_.position.x = cx; g.add(in_)
   return g
 }
+
+function book(p: Product) {
+  const g = new THREE.Group(); const { l, w, h } = p.size
+  const art = paper('#8f2438', (c, W, H) => {
+    c.save(); c.translate(W / 2, H / 2)
+    c.strokeStyle = '#eebf6d'; c.lineWidth = 5
+    for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(0, 0, 34 + i * 24, 0, Math.PI * 2); c.setLineDash(i % 2 ? [16, 13] : []); c.stroke() }
+    c.restore(); c.setLineDash([]); c.fillStyle = '#eebf6d'; c.font = font(60, 700); c.fillText('2027', 44, H - 46)
+  }, 840, 592)
+  const cloth = std({ color: '#8f2438', roughness: 0.9 }), cover = std({ map: art, roughness: 0.85 }), pages = std({ color: '#efe8d8', roughness: 1 })
+  const t = 2.2
+  for (const s of [1, -1]) { const c = mesh(new RoundedBoxGeometry(l * U, t * U, w * U, 2, 0.8 * U), cloth); c.position.y = s * (h / 2 - t / 2) * U; g.add(c) }
+  const f = mesh(new THREE.PlaneGeometry((l - 1.5) * U, (w - 1.5) * U), cover); f.rotation.x = -Math.PI / 2; f.position.y = (h / 2) * U + 0.0006; f.castShadow = false
+  const block = mesh(new THREE.BoxGeometry((l - 6) * U, (h - 2 * t) * U, (w - 6) * U), pages); block.position.x = 1 * U
+  const spine = mesh(new RoundedBoxGeometry(t * U, h * U, w * U, 2, 0.8 * U), cloth); spine.position.x = -(l / 2 - t / 2) * U
+  g.add(f, block, spine)
+  return g
+}
