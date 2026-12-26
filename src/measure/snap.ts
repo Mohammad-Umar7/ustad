@@ -46,3 +46,19 @@ function edge(img: Pixels, p: Pt, q: Pt, reach: number): { line: Line; held: num
   const th = 0.5 * Math.atan2(2 * xy, xx - yy), a = -Math.sin(th), b = Math.cos(th)
   return { line: [a, b, a * mx + b * my], held: keep.length / n }
 }
+
+function pull(img: Pixels, m: Marks, reach: number): Marks {
+  const S = Math.max(img.width, img.height), px = (p: Pt): Pt => [p[0] * S + img.width / 2, p[1] * S + img.height / 2], back = (p: Pt): Pt => [(p[0] - img.width / 2) / S, (p[1] - img.height / 2) / S]
+  const line = (a?: Pt | null, b?: Pt | null) => (a && b ? edge(img, px(a), px(b), reach)?.line ?? null : null)
+  const meet = (old: Pt, ...ls: (Line | null)[]): Pt => {
+    for (let i = 0; i < ls.length; i++) for (let j = i + 1; j < ls.length; j++) { const a = ls[i], b = ls[j]; if (!a || !b) continue; const c = cross(a, b), o = px(old); if (c && Math.hypot(c[0] - o[0], c[1] - o[1]) < reach * 1.8) return back(c) }
+    return old
+  }
+  const ring = (ps: (Pt | null)[]) => ps.map((p, i) => line(p, ps[(i + 1) % 4]))
+  const R = ring(m.ref), T = ring(m.top), F = ring(m.foot), V = m.top.map((p, i) => line(p, m.foot[i]))
+  return {
+    ...m, ref: m.ref.map((p, i) => meet(p, R[(i + 3) % 4]!, R[i]!)),
+    top: m.top.map((p, i) => p && meet(p, T[(i + 3) % 4]!, T[i]!)),
+    foot: m.foot.map((p, i) => p && meet(p, F[(i + 3) % 4]!, F[i]!, V[i]!)),
+  }
+}
