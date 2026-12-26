@@ -48,3 +48,13 @@ async function look(jpg: Blob, signal: AbortSignal, quick?: true): Promise<Seen 
   if (!r.ok) throw new Error(String(r.status))
   return r.status === 204 ? null : ((await r.json()) as Seen)
 }
+
+type State = 'reading' | 'ready' | 'noscale' | 'cut' | 'failed' | 'broken'
+const EDGES = [[0, 1], [1, 2], [2, 3], [3, 0]] as const
+const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+const cm = (mm: number) => (Math.round(mm) / 10).toString()
+
+export function Photo() {
+  const { file, kind: asked } = useShot()
+  return file ? <Sheet key={(file as File).name + file.size} file={file} asked={asked} /> : null
+}
