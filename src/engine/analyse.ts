@@ -87,3 +87,13 @@ export const addTo = (order: OrderLine[], productId: string, n = 1): OrderLine[]
   const next = hit ? order.map((l) => (l.productId === productId ? { ...l, qty: l.qty + n } : l)) : [...order, { productId, qty: n }]
   return next.filter((l) => l.qty > 0)
 }
+
+/** Things that can ride along without moving the price. */
+export function freeRiders(input: SolveInput, now: Plan): { productId: string; plan: Plan }[] {
+  return input.products.flatMap((p) => {
+    if (!p.freebie) return []
+    const cartons = input.cartons.filter((c) => c.id === now.cartonId)
+    const plan = solve({ ...input, cartons, order: addTo(input.order, p.id), effort: 300_000 }).best
+    return plan && plan.bill.cost <= now.bill.cost ? [{ productId: p.id, plan }] : []
+  })
+}
