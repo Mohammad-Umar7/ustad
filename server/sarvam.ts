@@ -62,3 +62,19 @@ export async function meantForDabba(said: string, before: string, signal?: Abort
   const p = ((await r.json()) as { answers?: { us?: { noul?: number } } }).answers?.us?.noul
   return typeof p === 'number' ? p : 1
 }
+
+const VOICES: Record<Lang, [code: string, speaker: string]> = {
+  hi: ['hi-IN', 'simran_enhi_customer'], en: ['en-IN', 'simran_en_customer'], ta: ['ta-IN', 'nila_ta_customer'], te: ['te-IN', 'bindu_te_customer'],
+  bn: ['bn-IN', 'roopa_bn_conversational'], mr: ['mr-IN', 'ishita_mr_conversational'], gu: ['gu-IN', 'pooja_gu_customer'], kn: ['kn-IN', 'sahana_kn_customer'],
+  ml: ['ml-IN', 'sreejith_ml_customer'], pa: ['pa-IN', 'anand_pa_customer'], or: ['od-IN', 'ipsita_or_customer'],
+}
+
+/** Raw 16-bit speech, arriving while it is still being made. */
+export async function voice(text: string, lang: Lang, signal?: AbortSignal): Promise<AsyncIterable<Uint8Array>> {
+  const [language_code, speaker] = VOICES[lang]
+  const r = await post('/text-to-speech/stream', {
+    text, language_code, speaker, model: 'bulbul:v4-flash', output_audio_codec: 'linear16', speech_sample_rate: VOICE_RATE, pace: 1.06, temperature: 0.6, enable_preprocessing: true,
+  }, signal)
+  if (!r.ok || !r.body) throw new Error(`voice ${r.status}`)
+  return r.body as unknown as AsyncIterable<Uint8Array>
+}
