@@ -151,3 +151,16 @@ function plain(p: Product) {
   g.add(b, f)
   return g
 }
+
+const picture = (url: string) => { const t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t }
+
+/** Something the seller photographed, wearing its own surfaces. */
+function photo(p: Product) {
+  const g = new THREE.Group(), { l, w, h } = p.size, s = p.skin ?? { tint: '#d8cfbe' }
+  // A photo already has light and shade in it, so it only takes a little more from the table lamp.
+  const face = (url?: string) => std(url ? { map: picture(url), roughness: 0.9 } : { color: s.tint, roughness: 0.9 })
+  const top = face(s.top), front = face(s.front), side = face(s.side)
+  // three.js order: +x, -x, top, bottom, near, far
+  g.add(mesh(new THREE.BoxGeometry(l * U, h * U, w * U), [side, side, top, std({ color: s.tint, roughness: 0.9 }), front, front]))
+  return g
+}
