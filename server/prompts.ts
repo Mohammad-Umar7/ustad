@@ -68,3 +68,16 @@ const PAST: [string, string][] = [
   ['are you free this evening?', 'none'],
   ['mug ke upar kuch bhi rakh sakte ho', 'rule mug stack'],
 ]
+export const hearTurns = (t: Table, said: string): Msg[] => [
+  { role: 'system', content: `${HEAR}\n\n${hearTable(t)}` },
+  ...PAST.flatMap(([q, a]): Msg[] => [{ role: 'user', content: q }, { role: 'assistant', content: `${a}\nend` }]),
+  { role: 'user', content: said },
+]
+
+export const hearTable = (t: Table) =>
+  `ITEMS ${t.items.map((i) => `${i.id} (${i.name}, ${i.cm} cm, ${i.g} g)`).join('; ')}
+ORDER ${t.order.map((o) => `${o.id} x${o.qty}`).join(', ') || 'empty'}
+CARTONS ${t.cartons.join('; ')}
+PARCEL ${t.parcel || 'none yet'}
+MODE ${t.mode}
+PACKING ${t.guide || 'not started'}`
