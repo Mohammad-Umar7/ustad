@@ -137,3 +137,17 @@ function book(p: Product) {
   g.add(f, block, spine)
   return g
 }
+
+function plain(p: Product) {
+  const g = new THREE.Group(); const { l, w, h } = p.size
+  const art = paper('#f1ede4', (c, W, H) => {
+    c.fillStyle = '#1c1a17'; c.textAlign = 'center'; c.textBaseline = 'middle'
+    let px = 92; do { c.font = font(px, 700); px -= 4 } while (c.measureText(p.name).width > W * 0.84 && px > 26)
+    c.fillText(p.name, W / 2, H * 0.44); c.font = font(38, 500); c.fillText(`${l / 10} × ${w / 10} × ${h / 10} cm`, W / 2, H * 0.62)
+  }, 768, Math.max(160, Math.round((768 * w) / l)))
+  const side = std({ color: '#e4dfd3' })
+  const b = mesh(new RoundedBoxGeometry(l * U, h * U, w * U, 3, 1.5 * U), side)
+  const f = mesh(new THREE.PlaneGeometry((l - 3) * U, (w - 3) * U), std({ map: art })); f.rotation.x = -Math.PI / 2; f.position.y = (h / 2) * U + 0.0008; f.castShadow = false
+  g.add(b, f)
+  return g
+}
