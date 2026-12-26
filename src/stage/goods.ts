@@ -201,4 +201,26 @@ export class Good {
       this.group.add(this.wrap)
     }
   }
+  update() {
+    const p = this.pose
+    this.group.visible = p.scale > 0.002
+    this.group.position.set(p.x, p.y, p.z)
+    this.group.quaternion.slerpQuaternions(Q0, QUATS[p.turn]!, p.r)
+    if (p.spin) this.group.rotateY(p.spin)
+    this.group.scale.setScalar(p.scale)
+    for (const m of this.skins) {
+      m.emissive.copy(this.hot); m.emissiveIntensity = p.hot * 0.55
+      const base = m.userData.opacity as number
+      m.opacity = base * (1 - p.ghost * 0.55)
+    }
+    if (this.wrap && this.wrapMat) {
+      this.wrap.visible = p.wrap > 0.01
+      this.wrapMat.opacity = 0.2 * p.wrap
+      const s = 1 + (1 - p.wrap) * 0.35
+      this.wrap.scale.setScalar(s)
+    }
+  }
+  dispose() {
+    this.group.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); for (const m of Array.isArray(o.material) ? o.material : [o.material]) { (m as THREE.MeshStandardMaterial).map?.dispose(); (m as THREE.Material).dispose() } } })
+  }
 }
