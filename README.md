@@ -46,3 +46,25 @@ The photo does not ask a model to guess a size. The model only names the thing a
 | **Every size, weight, price and packing decision** | plain code in [`src/engine`](src/engine), no AI |
 
 The language model never decides a number. It can only choose from a short list of moves ([`moves.ts`](src/shared/moves.ts)); the solver does the rest and hands back facts. Each reply is checked before it is spoken: if it contains a number that is not in the facts, or slips into the wrong script, it is thrown away.
+
+## Does it work?
+
+- [Ten ordinary orders](docs/TEN_ORDERS.md), including the ones where it saves nothing. `npm run report`
+- 300 random orders go through the tests, and a separate set of rules re-checks every packing: inside the box, nothing overlapping, nothing on fragile items, everything supported. `npm test`
+- 42 real sentences in eleven languages through the real model. `npm run eval`
+- Replies and packing instructions in all eleven languages, checked for script and made-up numbers. `npm run eval:speak`, `npm run eval:guide`
+- Ten photos of things with known sizes. `npm run eval:see`, or `READER=sarvam npm run eval:see` for Sarvam's reader alone
+
+**What to know before trusting it**
+
+- Courier rates are examples. Tap "Example rates" and enter your own.
+- The test photos are 3D renders, not photographs, so real ones may do worse. Check with a tape before you cut. Two runs of ten photos each way:
+
+  | | Sure of its answer | Typical miss when sure | Worst miss when sure |
+  |---|---|---|---|
+  | Sarvam's reader alone | 4 and 6 of 10 | 0.2 cm | 0.7 cm |
+  | With the Opus check | 9 and 9 of 10 | 0.1 cm | 0.8 cm |
+
+  When it is not sure it can be far off, which is why it asks.
+- Things that aren't boxes are packed as the box that would fit around them.
+- The wording in languages other than Hindi and English has not been checked by native speakers yet.
