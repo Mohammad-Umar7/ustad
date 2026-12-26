@@ -66,3 +66,9 @@ test('dragging a corner updates the size from where it was', () => {
   const got = nudge(marks, measure(off)!)!
   near(got.size.l, 170, 0.02, 'length'); near(got.size.w, 125, 0.02, 'width'); near(got.size.h, 52, 0.03, 'height')
 })
+test('a mug or jar is measured from its outline', () => {
+  for (const [d, h] of [[92, 98], [66, 74], [120, 210]] as const) {
+    const far = 480 + h, { marks, circle } = photo(0.75, far * 0.75, far * 0.75, [d, d, h], 0, 0.3), got = measureRound(marks.ref, marks.real, circle(d, h))!
+    near(got.size.l, d, 0.03, `width of ${d}×${h}`); near(got.size.h, h, 0.05, `height of ${d}×${h}`)
+  }
+})
