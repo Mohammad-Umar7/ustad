@@ -14,3 +14,10 @@ export const PHRASES: Record<Lang, [string, string, string]> = {
   pa: ['ਦੋ gift box ਭੇਜਣੇ ਨੇ', 'ਖਰਚਾ ਵਧਾਏ ਬਿਨਾਂ free sample ਪਾ ਸਕਦੇ ਹਾਂ?', 'ਇੱਕ ਹੋਰ gift box ਪਾਈਏ ਤਾਂ?'],
   or: ['ଦୁଇଟି gift box ପଠାଇବାକୁ ଅଛି', 'ଖର୍ଚ୍ଚ ନ ବଢ଼ାଇ free sample ଦେଇ ହେବ କି?', 'ଆଉ ଗୋଟିଏ gift box ଦେଲେ?'],
 }
+
+/** Asked out loud after a photo, because no photo shows how heavy a thing is. */
+export const WEIGH: Record<Lang, string> = {
+  hi: 'साइज़ मिल गया। इसका वज़न कितने ग्राम है?', en: 'Got the size. How many grams does it weigh?', ta: 'சைஸ் கிடைச்சாச்சு. இதோட எடை எத்தனை கிராம்?', te: 'సైజు తెలిసింది. దీని బరువు ఎన్ని గ్రాములు?',
+  bn: 'সাইজ পেয়ে গেছি। এর ওজন কত গ্রাম?', mr: 'साइज मिळाला. याचं वजन किती ग्राम आहे?', gu: 'સાઇઝ મળી ગઈ. આનું વજન કેટલા ગ્રામ છે?', kn: 'ಸೈಜ್ ಸಿಕ್ಕಿತು. ಇದರ ತೂಕ ಎಷ್ಟು ಗ್ರಾಂ?',
+  ml: 'സൈസ് കിട്ടി. ഇതിന്റെ ഭാരം എത്ര ഗ്രാം?', pa: 'ਸਾਈਜ਼ ਮਿਲ ਗਿਆ। ਇਸਦਾ ਭਾਰ ਕਿੰਨੇ ਗ੍ਰਾਮ ਹੈ?', or: 'ସାଇଜ୍ ମିଳିଗଲା। ଏହାର ଓଜନ କେତେ ଗ୍ରାମ୍?',
+}
