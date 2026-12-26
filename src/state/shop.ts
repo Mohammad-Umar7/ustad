@@ -61,3 +61,23 @@ export const newCarton = (cs: Carton[], l: number, w: number, h: number): Carton
     tare: Math.round(0.045 * (2 * (a + b) * h + 2 * (a * b + b * b))),
   }
 }
+
+/** Everything about the parcel that is worth saying out loud, already worded with units. */
+export function parcelFacts(s: Snapshot, sol: Solution, all = false): Record<string, unknown> {
+  const p = sol.best
+  if (!p) return { order: list(s.order, s.products), problem: 'nothing here fits in any box they have' }
+  const c = s.cartons.find((x) => x.id === p.cartonId)!, room = cliff(p, s.courier), was = sol.before?.bill.cost
+  const saved = was ? was - p.bill.cost : 0
+  return {
+    box: c.name,
+    ...(all ? { order: list(s.order, s.products), box_size: `${dimsCm(c.outer)} cm before cutting` } : {}),
+    ...(p.cutTo !== null ? { cut_and_fold_box_down_to: `${cm(p.cutTo)} cm high` } : { cutting: 'no need to cut this box' }),
+    price: rs(p.bill.cost),
+    ...(saved > 0 ? { price_without_dabba: rs(was!), saved: rs(saved) } : { saved: "nothing, this was already the cheapest way" }),
+    ...(all ? {
+    why_this_price: `couriers charge for size or weight, whichever is more. This size counts as ${kg(p.bill.volumetric)}, the scale says ${Math.round(p.bill.actual)} g, and the higher one is rounded up to ${kg(p.bill.billed)}`,
+    room_left: `it can get ${cm(room.roomMm)} cm taller or ${room.roomG} g heavier before the price jumps to ${rs(room.nextCost)}`,
+    sent_by: s.courier.mode,
+    } : {}),
+  }
+}
