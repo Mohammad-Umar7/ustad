@@ -69,3 +69,15 @@ function kraftBump() {
     }
   })
 }
+/** The wavy cross-section you see on a cut edge. One tile is 7 mm of board. */
+function corrugation() {
+  return canvas(256, 128, (g, w, h) => {
+    g.fillStyle = '#6d4a29'; g.fillRect(0, 0, w, h)
+    g.lineCap = 'round'
+    g.strokeStyle = '#d8b382'; g.lineWidth = 15
+    g.beginPath()
+    for (let x = -8; x <= w + 8; x += 4) { const y = h / 2 + Math.cos((x / w) * Math.PI * 2) * (h / 2 - 24); if (x < 0) g.moveTo(x, y); else g.lineTo(x, y) }
+    g.stroke()
+    g.fillStyle = '#d2ab79'; g.fillRect(0, 0, w, 17); g.fillRect(0, h - 17, w, 17)
+  })
+}
