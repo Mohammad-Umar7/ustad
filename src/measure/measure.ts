@@ -142,3 +142,11 @@ function fit(m: Marks, guess: Size = { l: 180, w: 120, h: 80 }): Found | null {
   }
   return Number.isFinite(best.cost) ? answer(best.p, offBy(best.cost, t)) : null
 }
+
+/** One corner was dragged a little: carry on from the last answer instead of starting over. */
+export function nudge(m: Marks, last: Found): Found | null {
+  const t = tidy(m); if (!t) return null
+  let best = { p: [] as V, cost: Infinity }
+  for (const turn of [0, 1]) { const got = settle(last.p, errors(t, turn ? [...t.card.slice(1), t.card[0]!] : t.card), ALL, 10); if (got.cost < best.cost) best = got }
+  return Number.isFinite(best.cost) && offBy(best.cost, t) < 30 ? answer(best.p, offBy(best.cost, t)) : measure(m)
+}
