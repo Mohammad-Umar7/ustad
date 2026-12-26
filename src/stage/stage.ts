@@ -261,4 +261,81 @@ export class Stage {
     }
     this.renderer.render(this.scene, this.camera)
   }
+
+  private dress(rig: CartonRig, eye: THREE.Vector3) {
+    const { fx } = this, p = rig.pose, { l: L, w: W } = rig.spec.outer, wall = rig.spec.wall
+    const o = new THREE.Vector3(p.x, p.y, p.z), hl = (L / 2) * U, hw = (W / 2) * U
+    const lift = clamp(1 - p.y / 1.6, 0, 1) * p.open
+    this.contact.visible = lift > 0.02
+    this.contact.position.set(o.x, 0.004, o.z); this.contact.scale.set(L * U * 1.42, W * U * 1.42, 1)
+    ;(this.contact.material as THREE.MeshBasicMaterial).opacity = 0.42 * lift
+
+    const top = fx.lid * U, sx = eye.x >= 0 ? 1 : -1, sz = eye.z >= 0 ? 1 : -1
+    // The ruler stands by the corner nearest the camera's right hand.
+    const right = new THREE.Vector3(eye.z, 0, -eye.x)
+    const corner = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => new THREE.Vector3(a! * hl, 0, b! * hw)).reduce((m, c) => (c.dot(right) > m.dot(right) ? c : m))
+    const foot = o.clone().add(corner).addScaledVector(right, 0.62)
+    this.ruler.group.position.copy(foot); this.ruler.group.rotation.y = Math.atan2(eye.x, eye.z)
+    this.ruler.update(fx.lid, fx.ruler)
+    const gripAt = foot.clone().addScaledVector(right, 0.36).setY(top)
+    this.ruler.grip.position.copy(gripAt); this.ruler.grip.rotation.y = this.ruler.group.rotation.y; this.ruler.grip.scale.setScalar(Math.max(0.001, fx.ruler))
+    this.bar(this.lidLine, o.clone().add(corner).setY(top), gripAt.clone().addScaledVector(eye, 0.03), fx.ruler)
+
+    const t = this.truth
+    if (t && fx.ruler > 0.01) this.onLive({ lid: fx.lid, outer: { ...t.outer, h: fx.lid }, bill: bill({ ...t.outer, h: fx.lid }, t.actual, t.courier) })
+    else this.onLive(null)
+    this.tag('lid', 'lid', `${(fx.lid / 10).toFixed(1)} cm`, gripAt.clone().addScaledVector(right, 0.05), fx.ruler, 0, -26)
+
+    // Length and width, drawn on the mat where a tape measure would lie.
+    const y = 0.012, gap = 0.2, d = fx.dims
+    const a = o.clone().add(new THREE.Vector3(-hl, y, sz * (hw + gap))), b = o.clone().add(new THREE.Vector3(hl, y, sz * (hw + gap)))
+    const c = o.clone().add(new THREE.Vector3(sx * (hl + gap), y, -hw)), e = o.clone().add(new THREE.Vector3(sx * (hl + gap), y, hw))
+    this.bar(this.lines[0]!, a, b, d); this.bar(this.lines[1]!, c, e, d)
+    const tick = (m: THREE.Mesh, q: THREE.Vector3, v: THREE.Vector3) => this.bar(m, q.clone().sub(v), q.clone().add(v), d)
+    const vx = new THREE.Vector3(0.06, 0, 0), vz = new THREE.Vector3(0, 0, 0.06)
+    tick(this.lines[2]!, a, vz); tick(this.lines[3]!, b, vz); tick(this.lines[4]!, c, vx); tick(this.lines[5]!, e, vx)
+    this.tag('l', 'dim', `${L / 10} cm`, a.clone().lerp(b, 0.5), d, 0, 0)
+    this.tag('w', 'dim', `${W / 10} cm`, c.clone().lerp(e, 0.5), d, 0, 0)
+
+    const airH = t ? Math.max(0, top - 2 * wall * U - (t.airTop + 2 * wall) * U) : 0
+    const showAir = fx.air > 0.01 && airH > 0.02
+    this.air.visible = this.airTop.visible = showAir
+    if (showAir) {
+      const s = new THREE.Vector3((L - 2 * wall) * U * 0.996, airH, (W - 2 * wall) * U * 0.996)
+      for (const m of [this.air, this.airTop]) { m.scale.copy(s); m.position.copy(o).setY((t!.airTop + 2 * wall) * U + airH / 2) }
+      const u = (this.air.material as THREE.ShaderMaterial).uniforms; u.a!.value = fx.air; (u.s!.value as THREE.Vector3).copy(s)
+      ;(this.airTop.material as THREE.LineBasicMaterial).opacity = fx.air * 0.8
+      this.tag('air', 'air', this.airLabel((s.x * s.y * s.z)), this.air.position, fx.air)
+    } else this.tag('air', 'air', '', o, 0)
+
+    const inside = (m: THREE.Object3D, g: Block, grow = 0) => {
+      m.scale.set(g.dx * U + grow, g.dz * U + grow, g.dy * U + grow)
+      m.position.set(o.x - hl + (wall + g.x + g.dx / 2) * U, o.y + (2 * wall + g.z + g.dz / 2) * U, o.z - hw + (wall + g.y + g.dy / 2) * U)
+    }
+    this.gap.visible = this.gapFill.visible = fx.gap > 0.01 && !!this.gapBlock
+    if (this.gapBlock && this.gap.visible) {
+      inside(this.gap, this.gapBlock); inside(this.gapFill, this.gapBlock)
+      ;(this.gap.material as THREE.LineBasicMaterial).opacity = fx.gap; (this.gapFill.material as THREE.MeshBasicMaterial).opacity = fx.gap * 0.32
+    }
+    while (this.hits.length < this.hitBlocks.length) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: CLASH, transparent: true, depthWrite: false, depthTest: false, toneMapped: false }))
+      m.renderOrder = 9; m.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: CLASH, transparent: true, depthTest: false, toneMapped: false })))
+      this.hits.push(m); this.scene.add(m)
+    }
+    this.hits.forEach((m, n) => {
+      const g = this.hitBlocks[n]; m.visible = !!g && fx.clash > 0.01
+      if (!g) return
+      inside(m, g, 0.01); (m.material as THREE.MeshBasicMaterial).opacity = fx.clash * 0.42; ((m.children[0] as THREE.LineSegments).material as THREE.LineBasicMaterial).opacity = fx.clash
+      m.children[0]!.renderOrder = 10
+    })
+    const tw = this.twin
+    const over = (r: CartonRig, h: number) => new THREE.Vector3(r.pose.x, r.pose.y + h * U + 0.62, r.pose.z)
+    this.tag('was', 'was', tw?.text ?? '', tw ? over(tw.rig, tw.rig.spec.outer.h) : o, tw ? fx.twin : 0)
+    this.tag('ours', 'ours', tw?.ours ?? '', over(rig, fx.lid), tw ? fx.twin : 0)
+    const h0 = this.hits[0]
+    this.tag('clash', 'clash', this.clashText, h0 && this.hitBlocks.length ? h0.position.clone().setY(h0.position.y + h0.scale.y / 2 + 0.35) : o, this.hitBlocks.length ? fx.clash : 0)
+  }
+
+  dispose() { cancelAnimationFrame(this.raf); this.tl?.kill(); this.renderer.dispose(); this.overlay.replaceChildren() }
 }
+export type { Band }
