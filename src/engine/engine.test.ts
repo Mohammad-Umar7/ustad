@@ -31,3 +31,34 @@ describe('courier maths', () => {
     expect(price(2500, SURFACE)).toBe(45 + 4 * 35)
   })
 })
+
+describe('the demo order', () => {
+  const s = solve({ ...base, order: FIRST_ORDER })
+  it('cuts the medium carton down to 8 cm', () => {
+    expect(s.best).toMatchObject({ cartonId: 'medium', cutTo: 80 })
+    expect(s.best!.bill).toMatchObject({ actual: 900, volumetric: 960, billed: 1000 })
+    expect(s.before!.bill).toMatchObject({ volumetric: 2400, billed: 2500 })
+    expect(audit(s.best!, FIRST_ORDER, PRODUCTS)).toEqual([])
+  })
+  it('knows how close the next price step is', () => {
+    expect(cliff(s.best!, SURFACE)).toMatchObject({ roomMm: 3, roomG: 100, nextBilled: 1500 })
+  })
+  it('slips a sample into the gap for free', () => {
+    const free = freeRiders({ ...base, order: FIRST_ORDER }, s.best!)
+    expect(free.map((f) => f.productId)).toEqual(['sachet'])
+    expect(audit(free[0]!.plan, addTo(FIRST_ORDER, 'sachet'), PRODUCTS)).toEqual([])
+    expect(free[0]!.plan.bill.cost).toBe(s.best!.bill.cost)
+    expect(biggestGap(s.best!)).not.toBeNull()
+  })
+  it('refuses a third box, says by how much, and finds the next carton', () => {
+    const order = addTo(FIRST_ORDER, 'giftbox')
+    const three = solve({ ...base, order })
+    expect(three.verdicts.find((v) => v.cartonId === 'medium')!.plan).toBeNull()
+    expect(three.best!.cartonId).toBe('large')
+    const hit = collide(s.best!, CARTONS[1]!, PRODUCTS[0]!)!
+    expect(hit.short).toBeGreaterThan(0)
+    expect(hit.hits.length).toBeGreaterThan(0)
+    const loose = ifStackingAllowed({ ...base, order })!
+    expect(loose.verdicts.find((v) => v.cartonId === 'medium')!.plan).not.toBeNull()
+  })
+})
