@@ -144,3 +144,17 @@ function player() {
 for (const e of ['pointerdown', 'keydown'] as const) window.addEventListener(e, () => { player() }, { once: true })
 const talking = () => !!out && until > unlockSound().currentTime + 0.02
 const dim = (on: boolean) => { if (out) out.gain.setTargetAtTime(on ? 0.22 : 1, unlockSound().currentTime, 0.05) }
+
+function speak(data: ArrayBuffer) {
+  const id = new DataView(data).getUint32(0, true)
+  if (id !== turn) return
+  const ctx = player(), pcm = new Int16Array(data.slice(4))
+  if (!pcm.length) return
+  const buf = ctx.createBuffer(1, pcm.length, VOICE_RATE), ch = buf.getChannelData(0)
+  for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i]! / 32768
+  const src = ctx.createBufferSource(); src.buffer = buf; src.connect(out!)
+  // Not "<": before the sound card wakes, its clock stands at exactly zero.
+  if (until <= ctx.currentTime) { until = ctx.currentTime + 0.06; duck(true); out!.gain.cancelScheduledValues(0); out!.gain.setValueAtTime(1, ctx.currentTime); set({ phase: 'talking' }) }
+  src.start(until); until += buf.duration
+  playing.push(src); src.onended = () => { playing = playing.filter((s) => s !== src) }
+}
