@@ -24,3 +24,36 @@ export function tex(c: HTMLCanvasElement, { srgb = true, repeat = false } = {}) 
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping
   return t
 }
+
+/** Kraft liner: one tile is 200 × 200 mm. */
+export const KRAFT_TILE = 200
+function kraftColour() {
+  return canvas(1024, 1024, (g, w, h) => {
+    g.fillStyle = '#cfae83'; g.fillRect(0, 0, w, h)
+    for (let i = 0; i < 90; i++) {
+      const x = rnd() * w, y = rnd() * h, r = 60 + rnd() * 190
+      const gr = g.createRadialGradient(x, y, 0, x, y, r)
+      const dark = rnd() < 0.5
+      gr.addColorStop(0, dark ? 'rgba(128,92,54,.03)' : 'rgba(240,214,172,.04)'); gr.addColorStop(1, 'rgba(0,0,0,0)')
+      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2)
+    }
+    // The faint washboard of the flutes showing through the liner.
+    const flutes = 30
+    for (let i = 0; i < flutes; i++) {
+      const x = (i / flutes) * w, fw = w / flutes
+      const gr = g.createLinearGradient(x, 0, x + fw, 0)
+      gr.addColorStop(0, 'rgba(96,66,34,.055)'); gr.addColorStop(0.5, 'rgba(255,236,200,.05)'); gr.addColorStop(1, 'rgba(96,66,34,.055)')
+      g.fillStyle = gr; g.fillRect(x, 0, fw, h)
+    }
+    for (let i = 0; i < 15000; i++) {
+      const x = rnd() * w, y = rnd() * h, a = rnd() * Math.PI, l = 3 + rnd() * 15
+      g.strokeStyle = rnd() < 0.55 ? `rgba(84,54,24,${0.05 + rnd() * 0.13})` : `rgba(255,234,196,${0.05 + rnd() * 0.14})`
+      g.lineWidth = 0.5 + rnd() * 0.9
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + rnd() * 3, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke()
+    }
+    for (let i = 0; i < 260; i++) {
+      g.fillStyle = `rgba(62,38,16,${0.12 + rnd() * 0.25})`
+      g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 1.6)
+    }
+  })
+}
