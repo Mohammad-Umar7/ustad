@@ -123,3 +123,38 @@ function bubbleNormal() {
     g.putImageData(img, 0, 0)
   })
 }
+
+const font = (px: number, weight = 700) => `${weight} ${px}px ${FONT}`
+
+/** What the box maker prints on the outside, in one flexo ink. Sized in real millimetres. */
+export function boxPrint(w: number, strip: number, size: string, wide: boolean) {
+  const k = 4
+  const c = canvas(Math.round(w * k), Math.round(strip * k), (g) => {
+    g.scale(k, k)
+    g.fillStyle = INK; g.strokeStyle = INK
+    const y = (v: number) => strip - v // measured up from the table
+    if (wide) {
+      g.font = font(38, 800); g.textBaseline = 'alphabetic'
+      g.fillText('dabba', 16, y(20))
+      g.font = font(8, 600)
+      g.fillText(size, 17, y(9.5))
+    }
+    const ix = wide ? w - 78 : w / 2 - 27
+    up(g, ix, y(16)); up(g, ix + 19, y(16))
+    glass(g, ix + 44, y(16))
+    // Ink never lands evenly on corrugated board.
+    g.globalCompositeOperation = 'destination-out'
+    for (let i = 0; i < w * 26; i++) { g.fillStyle = `rgba(0,0,0,${rnd() * 0.5})`; g.fillRect(rnd() * w, rnd() * strip, 0.3 + rnd() * 0.8, 0.3 + rnd() * 0.5) }
+  })
+  return tex(c)
+}
+function up(g: CanvasRenderingContext2D, x: number, y: number) {
+  g.beginPath(); g.moveTo(x + 7, y - 29); g.lineTo(x + 14, y - 19); g.lineTo(x + 9.6, y - 19); g.lineTo(x + 9.6, y - 4); g.lineTo(x + 4.4, y - 4); g.lineTo(x + 4.4, y - 19); g.lineTo(x, y - 19); g.closePath(); g.fill()
+  g.fillRect(x, y - 1.8, 14, 1.8)
+}
+function glass(g: CanvasRenderingContext2D, x: number, y: number) {
+  g.beginPath(); g.moveTo(x, y - 29); g.lineTo(x + 16, y - 29); g.quadraticCurveTo(x + 16, y - 14, x + 9.3, y - 13); g.lineTo(x + 9.3, y - 3); g.lineTo(x + 14, y); g.lineTo(x + 2, y); g.lineTo(x + 6.7, y - 3); g.lineTo(x + 6.7, y - 13); g.quadraticCurveTo(x, y - 14, x, y - 29); g.fill()
+  g.save(); g.globalCompositeOperation = 'destination-out'; g.lineWidth = 1.3; g.strokeStyle = '#000'
+  g.beginPath(); g.moveTo(x + 8, y - 30); g.lineTo(x + 5.6, y - 25); g.lineTo(x + 9.4, y - 22.5); g.lineTo(x + 7.4, y - 18.5); g.stroke(); g.restore()
+}
+export { font }
