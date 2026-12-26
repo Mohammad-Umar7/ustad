@@ -117,3 +117,22 @@ const VOICE: Record<Lang, [string, string]> = {
   pa: ['ਹਾਂ, ਪਾਸੇ ਦੀ ਖਾਲੀ ਥਾਂ ਵਿੱਚ ਆ ਜਾਵੇਗਾ। ਖਰਚਾ ਓਹੀ ₹115।', 'ਛੋਟੇ ਬਾਕਸ ਵਿੱਚ 4.2 cm ਥਾਂ ਘੱਟ ਹੈ। ਵੱਡੇ ਵਿੱਚ ਜਾਵੇਗਾ, ₹35 ਹੋਰ ਲੱਗਣਗੇ।'],
   or: ['ହଁ, କଡ଼ରେ ଥିବା ଖାଲି ଜାଗାରେ ଆସିଯିବ। ଦାମ୍ ସେହି ₹115।', 'ଛୋଟ ବାକ୍ସରେ 4.2 cm ଜାଗା କମ୍ ପଡ଼ୁଛି। ବଡ଼ରେ ଯିବ, ₹35 ଅଧିକ ଲାଗିବ।'],
 }
+const DONE_SAID: Record<Lang, string> = {
+  hi: 'हो जाएगा, एक किलो के अंदर, सिर्फ ₹80 में। बॉक्स को बस 8 cm पर काटकर मोड़ देना।', en: 'Done, under a kilo, and just ₹80. Cut the box down to 8 cm and fold it shut.',
+  ta: 'முடிஞ்சது, ஒரு கிலோவுக்குள்ள, ₹80 தான். பாக்ஸை 8 cm-ல வெட்டி மடிச்சிடுங்க.', te: 'అయిపోయింది, కిలో లోపే, ₹80 మాత్రమే. బాక్స్‌ని 8 cm దగ్గర కోసి మడిచేయండి.',
+  bn: 'হয়ে যাবে, এক কিলোর মধ্যেই, মাত্র ₹80-এ। বাক্সটা 8 cm-এ কেটে ভাঁজ করে দিন।', mr: 'होऊन जाईल, एक किलोच्या आत, फक्त ₹80 मध्ये. बॉक्स 8 cm वर कापून दुमडा.',
+  kn: 'ಆಗುತ್ತೆ, ಒಂದು ಕಿಲೋ ಒಳಗೆ, ಬರೀ ₹80. ಬಾಕ್ಸ್ ಅನ್ನು 8 cm ಗೆ ಕತ್ತರಿಸಿ ಮಡಚಿ.', ml: 'നടക്കും, ഒരു കിലോയ്ക്കുള്ളിൽ, വെറും ₹80. ബോക്സ് 8 cm-ൽ മുറിച്ച് മടക്കൂ.',
+  gu: 'થઈ જશે, એક કિલોની અંદર, ફક્ત ₹80 માં. બોક્સને 8 cm પર કાપીને વાળી દો.', pa: 'ਹੋ ਜਾਵੇਗਾ, ਇੱਕ ਕਿਲੋ ਦੇ ਅੰਦਰ, ਸਿਰਫ਼ ₹80 ਵਿੱਚ। ਡੱਬੇ ਨੂੰ 8 cm ਤੇ ਕੱਟ ਕੇ ਮੋੜ ਦਿਓ।',
+  or: 'ହୋଇଯିବ, ଏକ କିଲୋ ଭିତରେ, ମାତ୍ର ₹80 ରେ। ବାକ୍ସଟାକୁ 8 cm ରେ କାଟି ଭାଙ୍ଗି ଦିଅନ୍ତୁ।',
+}
+export const speakTurns = (l: Lang, said: string, facts: Record<string, unknown>): Msg[] => {
+  const { plain: _backup, ...clean } = facts
+  const ask = (q: string, f: Record<string, unknown>): Msg => ({ role: 'user', content: `They said: "${q}"\nFACTS ${JSON.stringify(f)}` })
+  return [
+    { role: 'system', content: speak(l) },
+    ask('I have 2 gift boxes, do not put one on top of the other, and keep it under a kilo', DONE), { role: 'assistant', content: DONE_SAID[l] },
+    ask('can I add a free sample?', FREE), { role: 'assistant', content: VOICE[l][0] },
+    ask('one more mug', SHORT), { role: 'assistant', content: VOICE[l][1] },
+    ask(said, clean),
+  ]
+}
