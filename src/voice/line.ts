@@ -103,3 +103,28 @@ function act(id: number, moves: Parameters<typeof apply>[0], said: string, lang:
   if (!handled) void send({ t: 'facts', id, said, facts: out.facts, lang })
   else if (get().phase === 'thinking') set({ phase: 'idle' })
 }
+
+/** The keyboard does everything the voice does. */
+export async function ask(text: string) {
+  const clean = text.trim(); if (!clean) return
+  unlockSound(); player(); hush(); turn = ++typed; heardAt = performance.now()
+  set({ you: clean, youDone: true, dabba: '', phase: 'thinking', note: '' })
+  try { await send({ t: 'ask', id: turn, text: clean }) } catch { set({ phase: 'idle', note: 'offline' }) }
+}
+
+/** Do something as if it had been said, and let Dabba answer out loud. */
+export function doAloud(moves: Move[], said: string) { player(); hush(); turn = ++typed; set({ phase: 'thinking', dabba: '', note: '' }); act(turn, moves, said, get().lang) }
+
+/** Speak a line that is already written. Used step by step while packing. */
+export async function say(text: string, lang: Lang) {
+  hush(); turn = ++typed; set({ dabba: '', phase: 'talking', note: '' })
+  try { await send({ t: 'say', id: turn, text, lang }) } catch { set({ dabba: text, phase: 'idle' }) }
+}
+export async function writeSteps(steps: Record<string, unknown>[], lang: Lang): Promise<string[]> {
+  const plain = steps.map((s) => String(s.plain ?? '')), id = ++typed
+  return new Promise((ok) => {
+    const t = setTimeout(() => { waitingLines.delete(id); ok(plain) }, 6000)
+    waitingLines.set(id, (l) => { clearTimeout(t); ok(l) })
+    send({ t: 'guide', id, steps, lang }).catch(() => { clearTimeout(t); waitingLines.delete(id); ok(plain) })
+  })
+}
