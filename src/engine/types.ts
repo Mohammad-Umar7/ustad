@@ -6,3 +6,22 @@ export type Look = 'candle' | 'sachet' | 'soap' | 'jar' | 'mug' | 'book' | 'plai
 
 /** Pictures of the top and two sides as data URLs, and an average colour for the rest. */
 export interface Skin { top?: string; front?: string; side?: string; tint: string }
+
+export interface Product {
+  id: string
+  name: string
+  /** Bare size, before any wrapping. */
+  size: Dims
+  weight: number
+  /** Bubble wrap on every side. */
+  pad: number
+  /** Has to stay the right way up. */
+  upright: boolean
+  /** Nothing may sit on top of it. */
+  noStack: boolean
+  look: Look
+  /** Its own surfaces, lifted off a photo. */
+  skin?: Skin
+  /** Small enough to be offered as a freebie. */
+  freebie?: boolean
+}
