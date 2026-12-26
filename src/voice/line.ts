@@ -239,3 +239,19 @@ function stopMic() {
   node?.port.close(); node?.disconnect(); source?.disconnect(); stream?.getTracks().forEach((t) => t.stop())
   node = null; source = null; stream = null; ear = null
 }
+export function endMic(state: MicState = 'off') {
+  stopMic(); if (ws?.readyState === WebSocket.OPEN) ws.send('{"t":"mic","on":false}')
+  set({ mic: state, ...(get().phase === 'hearing' ? { phase: 'idle' as const, youDone: true } : {}) })
+}
+/** Nobody has spoken for a while: let the microphone go instead of listening to an empty room. */
+function rest() { clearTimeout(restTimer); if (get().mic === 'on') restTimer = window.setTimeout(() => endMic('resting'), 90_000) }
+
+const bins = new Uint8Array(128)
+/** Loudness across the voice range, 0 to 1, from whoever is speaking. */
+export function levels(n: number): number[] {
+  const a = get().phase === 'talking' ? tap : ear
+  if (!a) return Array<number>(n).fill(0)
+  a.getByteFrequencyData(bins)
+  const width = (a.context.sampleRate / 2) / 128, lo = Math.round(120 / width), hi = Math.round(3800 / width)
+  return Array.from({ length: n }, (_, i) => { const p = lo + ((hi - lo) * i) / n; return Math.min(1, ((bins[Math.floor(p)]! + bins[Math.ceil(p)]!) / 2 / 255) * 1.35) })
+}
