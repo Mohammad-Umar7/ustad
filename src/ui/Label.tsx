@@ -48,3 +48,13 @@ export function Label() {
     </section>
   )
 }
+
+function Mode({ courier }: { courier: Courier }) {
+  const pick = (mode: Courier['mode']) => { if (mode !== courier.mode) doMoves(() => amend({ courier: ratesFor(mode) })) }
+  return (
+    <div className="mode" role="group" aria-label="Sent by">
+      <button aria-pressed={courier.mode === 'surface'} onClick={() => pick('surface')}>Surface</button>
+      <button aria-pressed={courier.mode === 'air'} onClick={() => pick('air')}>Air</button>
+    </div>
+  )
+}
