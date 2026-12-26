@@ -106,3 +106,16 @@ function jar(p: Product) {
   const label = mesh(new THREE.CylinderGeometry(r * 0.985, r * 0.985, H * 0.42, 56, 1, true), std({ map: art, roughness: 0.75 })); label.position.y = -H * 0.09; g.add(label)
   return g
 }
+
+function mug(p: Product) {
+  const g = new THREE.Group(); const { l, w, h } = p.size; const r = (w / 2) * U, H = h * U
+  const clay = std({ color: '#b5532e', roughness: 0.86 }), glaze = new THREE.MeshPhysicalMaterial({ color: '#efe6d4', roughness: 0.28, clearcoat: 0.6, side: THREE.DoubleSide })
+  const cx = -(l / 2) * U + r
+  const pt = (a: [number, number][]) => a.map(([x, y]) => new THREE.Vector2(x * r, y * H - H / 2))
+  const foot = mesh(new THREE.LatheGeometry(pt([[0, 0], [0.7, 0], [0.8, 0.02], [0.95, 0.12], [0.99, 0.34]]), 64), clay)
+  const body = mesh(new THREE.LatheGeometry(pt([[0.99, 0.34], [1, 0.5], [0.98, 0.97], [0.96, 1], [0.92, 0.985], [0.9, 0.5], [0.82, 0.14], [0, 0.1]]), 64), glaze)
+  const hr = ((l - w) * U) * 0.92
+  const handle = mesh(new THREE.TorusGeometry(hr * 0.98, 0.062, 14, 40, Math.PI), glaze); handle.rotation.z = -Math.PI / 2; handle.position.x = r * 0.93; handle.scale.set(1.05, 0.96, 1)
+  const in_ = new THREE.Group(); in_.add(foot, body, handle); in_.position.x = cx; g.add(in_)
+  return g
+}
