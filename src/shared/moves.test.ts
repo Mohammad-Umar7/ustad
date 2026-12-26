@@ -29,3 +29,7 @@ test('while packing together, loose wording steers the steps', () => {
 test('weights are understood the way people say them', () => {
   expect(gramsIn('300 gram')).toBe(300); expect(gramsIn('1.2 kilo ka hai')).toBe(1200); expect(gramsIn('आधा किलो')).toBe(500); expect(gramsIn('450 ग्राम है')).toBe(450); expect(gramsIn('पता नहीं')).toBeNull()
 })
+test('a number that is not in the facts is caught', () => {
+  const facts = { price: '₹80', cut: '8 cm high', limit: 'yes, it is billed within 1 kg' }
+  expect(invented('₹80 में, 8 cm पर काटो', facts)).toEqual([]); expect(invented('That is ₹85', facts)).toEqual([85])
+})
