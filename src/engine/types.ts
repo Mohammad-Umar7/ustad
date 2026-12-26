@@ -25,3 +25,15 @@ export interface Product {
   /** Small enough to be offered as a freebie. */
   freebie?: boolean
 }
+
+export interface Carton {
+  id: string
+  name: string
+  /** Outside size, the way a tape measure and a courier see it. */
+  outer: Dims
+  /** Board thickness. */
+  wall: number
+  tare: number
+  /** Can it be cut down to a lower height? */
+  cuttable: boolean
+}
