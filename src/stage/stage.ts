@@ -212,4 +212,53 @@ export class Stage {
     m.position.copy(a).lerp(b, 0.5); m.scale.set(thick, thick, Math.max(0.001, len * show)); m.lookAt(b)
     ;(m.material as THREE.MeshBasicMaterial).opacity = Math.min(1, show * 1.5)
   }
+
+  private loop(now: number) {
+    this.raf = requestAnimationFrame(this.loop)
+    const dt = Math.min(0.05, (now - this.last) / 1000 || 0.016); this.last = now
+    if (this.tl?.isActive()) { this.touch(12); this.onTime(this.tl.time(), this.tl.duration()) }
+    if (this.dirty <= 0) return
+    this.dirty--
+    this.draw(dt)
+  }
+
+  /** Renders one frame. Also used to grab stills. */
+  draw(dt = 1) {
+    const { fx, rig } = this
+    const s = this.seen, k = 1 - Math.exp(-dt * 11), t = this.shot
+    const goal = { az: t.az + this.user.az, el: clamp(t.el + this.user.el, 0.04, 1.5), x: t.x, y: t.y, z: t.z, rw: t.rw, rh: t.rh, zoom: this.user.zoom }
+    let moving = 0
+    for (const key of Object.keys(goal) as (keyof typeof goal)[]) { const d = goal[key] - s[key]; s[key] += d * k; moving += Math.abs(d) }
+    if (moving > 0.0008) this.touch(2)
+
+    const { w, h } = this.size, i = this.insets
+    const fw = Math.max(120, w - i.l - i.r), fh = Math.max(120, h - i.t - i.b)
+    const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))
+    // Pull back until the shot fits the part of the screen that no panel covers.
+    const dist = Math.max((s.rh / half) * (h / fh), (s.rw / half) * (h / fw), 3) / s.zoom
+    this.eye.set(Math.sin(s.az) * Math.cos(s.el), Math.sin(s.el), Math.cos(s.az) * Math.cos(s.el))
+    this.camera.aspect = w / h
+    this.camera.position.set(s.x, s.y, s.z).addScaledVector(this.eye, dist)
+    this.camera.lookAt(s.x, s.y, s.z)
+    this.camera.setViewOffset(w, h, w / 2 - (i.l + fw / 2), h / 2 - (i.t + fh / 2), w, h)
+    this.camera.updateMatrixWorld()
+
+    const flatEye = this.eye.clone().setY(0).normalize()
+    for (const r of this.rigs) r.update(flatEye)
+    for (const g of this.goods.values()) g.update()
+    this.twin?.rig.update(flatEye)
+    // While one carton replaces another, measurements belong to whichever is on the table.
+    const lead = fx.swap < 0.5 && this.rigs.length > 1 ? this.rigs[0]! : rig
+    if (lead) this.dress(lead, flatEye)
+    else { this.contact.visible = this.air.visible = this.airTop.visible = false; for (const g of this.tags.values()) g.show = 0 }
+
+    for (const g of this.tags.values()) {
+      const on = g.show > 0.02
+      g.el.style.opacity = String(on ? Math.min(1, g.show) : 0)
+      if (!on) continue
+      const p = this.toScreen(g.pos)
+      g.el.style.transform = `translate3d(${(p.x + g.dx).toFixed(1)}px,${(p.y + g.dy).toFixed(1)}px,0) translate(-50%,-50%)`
+    }
+    this.renderer.render(this.scene, this.camera)
+  }
 }
