@@ -72,3 +72,14 @@ const biggest = (a: Item, b: Item) => b.volume - a.volume || a.group - b.group
 const flat = (i: Item) => Math.max(...i.turns.map((t) => t.dx * t.dy))
 /** Things that must have nothing on top go in last, so there is still a floor to put the others on. */
 const fragileLast = (a: Item, b: Item) => Number(!!a.product.noStack) - Number(!!b.product.noStack) || flat(b) - flat(a) || a.group - b.group
+
+/** A number for one thing in one spot. Adding them up names a half-packed box whatever order it was filled in. */
+function spot(group: number, p: Placement): number {
+  let a = 0x9e3779b9 ^ group, b = 0x85ebca6b + group
+  for (const v of [p.x, p.y, p.z, p.dx, p.dy, p.dz]) {
+    const n = Math.round(v * 100)
+    a = Math.imul(a ^ n, 0x01000193); a ^= a >>> 15
+    b = Math.imul(b + n, 0xc2b2ae35); b ^= b >>> 13
+  }
+  return (a >>> 0) * 0x100000 + (b >>> 12)
+}
