@@ -158,3 +158,31 @@ function speak(data: ArrayBuffer) {
   src.start(until); until += buf.duration
   playing.push(src); src.onended = () => { playing = playing.filter((s) => s !== src) }
 }
+function finish(giveUp = Infinity) {
+  clearTimeout(doneTimer)
+  const left = out ? Math.max(0, until - unlockSound().currentTime) * 1000 : 0, now = performance.now()
+  const mine = turn, latest = Math.min(giveUp, now + left + 4000)
+  doneTimer = window.setTimeout(() => {
+    if (mine !== turn) return
+    // The sound card can be slow to start. Wait for the words themselves, not for the time they should have taken.
+    if (out && until > unlockSound().currentTime + 0.05 && performance.now() < latest) { finish(latest); return }
+    // The ear was made harder to interrupt while Dabba spoke. Now it can listen closely again.
+    if (ws?.readyState === WebSocket.OPEN) ws.send('{"t":"hush"}')
+    if (get().phase !== 'hearing') { duck(false); set({ phase: 'idle' }); rest() }
+  }, Math.min(left, latest - now) + 60)
+}
+/** Stops mid-word. */
+export function hush() {
+  clearTimeout(doneTimer)
+  const was = talking()
+  for (const s of playing) { try { s.stop() } catch { /* already over */ } }
+  playing = []; until = 0; duck(false); dim(false)
+  if (was || get().phase === 'talking') { turn = -1; if (ws?.readyState === WebSocket.OPEN) ws.send('{"t":"hush"}'); if (get().phase === 'talking') set({ phase: 'idle' }) }
+}
+
+/** The table was changed by hand: whatever Dabba was about to do or say is about something that is gone. */
+export function drop() {
+  hush(); turn = -1
+  if (ws?.readyState === WebSocket.OPEN) ws.send('{"t":"hush"}')
+  if (get().phase === 'thinking') set({ phase: 'idle' })
+}
