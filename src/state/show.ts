@@ -163,3 +163,41 @@ function script(plan: Plan, steps: Step[]): Record<string, unknown>[] {
     }
   })
 }
+
+export async function startGuide() {
+  const plan = useShop.getState().sol?.best, s = stage; if (!plan || !s) return
+  unlockSound(); drop()
+  const lang = useTalk.getState().lang
+  const cue = stageAct({ kind: 'act', plan }, true); if (!cue) return
+  cue.tl.pause(0); set({ playing: false, guide: { i: 0, lines: null } })
+  useTalk.setState({ phase: 'thinking', dabba: '' })
+  const mine = cue.tl
+  void play(0, null)
+  const lines = await writeSteps(script(plan, cue.steps), lang)
+  if (s.tl !== mine || !get().guide) return
+  set((v) => ({ guide: v.guide && { ...v.guide, lines } })); tellTable()
+  void say(lines[get().guide?.i ?? 0]!, lang)
+}
+/** One step of packing together is its own little tween on the film; it has to be stopped with it. */
+let stepping: gsap.core.Tween | null = null
+function stopStep() { stepping?.kill(); stepping = null }
+function play(i: number, line: string | null) {
+  const s = stage, v = get(), step = v.steps[i]; if (!s?.tl || !step) return
+  const next = v.steps[i + 1]
+  set({ guide: v.guide && { ...v.guide, i } }); s.tl.pause()
+  if (Math.abs(s.tl.time() - step.at) > 0.6) s.tl.time(step.at)
+  s.touch(20)
+  const end = next ? next.at : s.tl.duration()
+  stopStep()
+  stepping = s.tl.tweenTo(end, { duration: Math.max(0.6, end - s.tl.time()), ease: 'none', onUpdate: () => { s.touch(10); s.onTime(s.tl!.time(), s.tl!.duration()) }, onComplete: () => { if (!next) s.canDrag = true } })
+  if (line) void say(line, useTalk.getState().lang)
+  tellTable()
+}
+export function step(by: number) {
+  const g = get().guide; if (!g) { if (by > 0) void startGuide(); return }
+  const i = g.i + by
+  if (i >= get().steps.length) { hush(); endGuide(); foley('slap'); return }
+  play(Math.max(0, i), g.lines?.[Math.max(0, i)] ?? null)
+}
+export function endGuide() { stopStep(); if (get().guide) { set({ guide: null }); tellTable() } }
+function hushGuide() { if (get().guide) { hush(); endGuide() } }
