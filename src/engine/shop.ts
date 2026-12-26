@@ -9,3 +9,9 @@ export const PRODUCTS: Product[] = [
   { id: 'diary', name: 'Diary', size: { l: 210, w: 148, h: 22 }, weight: 330, pad: 2, upright: false, noStack: false, look: 'book' },
   { id: 'sachet', name: 'Wax melt sample', size: { l: 98, w: 58, h: 9 }, weight: 40, pad: 1, upright: false, noStack: false, look: 'sachet', freebie: true },
 ]
+
+export const CARTONS: Carton[] = [
+  { id: 'small', name: 'Small', outer: { l: 220, w: 150, h: 120 }, wall: 3, tare: 95, cuttable: true },
+  { id: 'medium', name: 'Medium', outer: { l: 300, w: 200, h: 200 }, wall: 3, tare: 180, cuttable: true },
+  { id: 'large', name: 'Large', outer: { l: 400, w: 300, h: 200 }, wall: 3, tare: 290, cuttable: true },
+]
