@@ -11,3 +11,10 @@ test('moves are read line by line, and anything unknown is dropped', () => {
   expect(parseMoves('new "Ship" 9000 10 9 450 2\ncarton 1 1 1', items)).toEqual([])
   expect(parseMoves('out medium\nout giant', items, boxes)).toEqual([{ op: 'out', box: 'medium' }])
 })
+test('a question next to a change is answered by the change', () => {
+  expect(parseMoves('add giftbox 1\nask', items)).toEqual([{ op: 'add', item: 'giftbox', qty: 1 }])
+  expect(parseMoves('clear\nset giftbox 2\nset sachet 1\nfree sachet', items).some((m) => m.op === 'free')).toBe(false)
+})
+test('a free sample named in a list of things to ship is packed with them', () => {
+  expect(parseMoves('clear\nset giftbox 2\nfree sachet', items)).toEqual([{ op: 'clear' }, { op: 'set', item: 'giftbox', qty: 2 }, { op: 'set', item: 'sachet', qty: 1 }])
+})
