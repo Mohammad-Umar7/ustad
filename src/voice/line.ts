@@ -31,3 +31,33 @@ export const catchWords = (f: typeof catcher) => { catcher = f }
 export function wire(h: { note: () => string; show: (o: Outcome, lang: Lang) => boolean }) { guideNote = h.note; onOutcome = h.show }
 
 const url = () => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/live`
+
+function open(): Promise<WebSocket> {
+  if (ws?.readyState === WebSocket.OPEN) return Promise.resolve(ws)
+  opening ??= new Promise<WebSocket>((ok, no) => {
+    const s = new WebSocket(url()); s.binaryType = 'arraybuffer'
+    const t = setTimeout(() => { s.close(); no(new Error('slow')) }, 6000)
+    s.onopen = () => { clearTimeout(t); ws = s; s.send(JSON.stringify({ t: 'hello', table: tableFor(guideNote()), lang: get().lang } satisfies Up)); ok(s) }
+    s.onerror = () => { clearTimeout(t); no(new Error('offline')) }
+    s.onclose = () => { clearTimeout(t); no(new Error('closed')); if (ws === s) dropped() }
+    s.onmessage = (e) => (typeof e.data === 'string' ? hear(JSON.parse(e.data) as Down) : speak(e.data as ArrayBuffer))
+  }).finally(() => { opening = null })
+  return opening
+}
+const send = async (m: Up) => { const s = await open(); s.send(JSON.stringify(m)) }
+
+/** Hosts close long-lived lines now and then. If the mic was on, pick up where we were. */
+let retries = 0
+function dropped() {
+  ws = null
+  if (get().mic === 'on' && retries < 4) { retries++; setTimeout(() => { if (get().mic === 'on') send({ t: 'mic', on: true }).catch(() => { stopMic(); set({ mic: 'failed' }) }) }, 250 * 2 ** retries) }
+  else if (get().phase === 'thinking') set({ phase: 'idle', note: 'offline' })
+}
+
+/** Whatever goes wrong upstream, nobody is left staring at a thinking line. */
+let patience = 0
+useTalk.subscribe((s, was) => {
+  if (s.phase === was.phase) return
+  clearTimeout(patience)
+  if (s.phase === 'thinking') patience = window.setTimeout(() => { if (get().phase === 'thinking') set({ phase: 'idle', note: 'busy' }) }, 14_000)
+})
