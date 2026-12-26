@@ -19,3 +19,17 @@ export function frame(az: number, el: number, pts: THREE.Vector3[], pad = 0.12):
   const at = right.multiplyScalar(mid[0]).add(up.multiplyScalar(mid[1])).add(eye.multiplyScalar(mid[2]))
   return { az, el, x: at.x, y: at.y, z: at.z, rw: ((hi[0]! - lo[0]!) / 2) * near + pad, rh: ((hi[1]! - lo[1]!) / 2) * near + pad }
 }
+
+/** Corners of a box standing on the table. `spill` is how far open flaps lean out. */
+export function boxPts(o: Dims, top: number, cx = 0, cz = 0, spill = 0): THREE.Vector3[] {
+  const l = (o.l / 2) * U + spill, w = (o.w / 2) * U + spill
+  return [-l, l].flatMap((x) => [-w, w].flatMap((z) => [0, top].map((y) => v(cx + x, y, cz + z))))
+}
+
+/** The price ruler and its handle, which stand to the camera's right. */
+export function rulerPts(o: Dims, top: number, az: number): THREE.Vector3[] {
+  const r = rightOf(az)
+  const c = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => v((a! * o.l * U) / 2, 0, (b! * o.w * U) / 2)).reduce((m, p) => (p.dot(r) > m.dot(r) ? p : m))
+  const end = c.clone().addScaledVector(r, 1.5)
+  return [end, end.clone().setY(top)]
+}
