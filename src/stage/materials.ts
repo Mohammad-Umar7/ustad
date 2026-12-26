@@ -104,3 +104,22 @@ export function board() {
   const side = new THREE.MeshStandardMaterial({ color: '#c09a6c', roughness: 1, transparent: true })
   return { face, cut, side }
 }
+
+/** Hexagonal bubble wrap as a normal map. */
+function bubbleNormal() {
+  const n = 256
+  return canvas(n, n, (g) => {
+    const img = g.createImageData(n, n)
+    const cells: [number, number][] = [[0.25, 0.25], [0.75, 0.25], [0, 0.75], [0.5, 0.75], [1, 0.75]]
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      let nx = 0, ny = 0, nz = 1
+      for (const [cx, cy] of cells) {
+        const dx = (x / n - cx) / 0.215, dy = (y / n - cy) / 0.215, d = dx * dx + dy * dy
+        if (d < 1) { const k = Math.min(1, Math.pow(d, 1.1)); nx = dx * k; ny = -dy * k; nz = Math.sqrt(Math.max(0.05, 1 - k * 0.8)) }
+      }
+      const i = (y * n + x) * 4, l = Math.hypot(nx, ny, nz)
+      img.data[i] = 128 + (nx / l) * 127; img.data[i + 1] = 128 + (ny / l) * 127; img.data[i + 2] = 128 + (nz / l) * 127; img.data[i + 3] = 255
+    }
+    g.putImageData(img, 0, 0)
+  })
+}
