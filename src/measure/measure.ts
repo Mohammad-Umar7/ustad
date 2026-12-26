@@ -29,3 +29,20 @@ const BLUR = 0.004
 
 type V = number[]
 const area = (p: readonly Pt[]) => p.reduce((s, [x, y], i) => { const n = p[(i + 1) % p.length]!; return s + x * n[1] - n[0] * y }, 0)
+
+/** p: 0 log focal, 1-3 camera angles, 4-6 where the note is, 7-8 where the box is, 9 its turn, 10-12 log sizes. */
+const eye = (p: V) => {
+  const f = Math.exp(p[0]!), [ca, sa, cb, sb, cc, sc] = [Math.cos(p[1]!), Math.sin(p[1]!), Math.cos(p[2]!), Math.sin(p[2]!), Math.cos(p[3]!), Math.sin(p[3]!)] as [number, number, number, number, number, number]
+  // Table: x, y on it (y towards the viewer) and z up. Spin on the table, tip the camera down, roll it.
+  return (x: number, y: number, z: number): Pt => {
+    const x1 = cc * x - sc * y, y1 = sc * x + cc * y
+    const up = ca * y1 - sa * z, far = -sa * y1 - ca * z
+    const x2 = cb * x1 - sb * up, y2 = sb * x1 + cb * up
+    const d = Math.max(20, far + p[6]!)
+    return [(f * (x2 + p[4]!)) / d, (f * (y2 + p[5]!)) / d]
+  }
+}
+const corners = (p: V): [number, number][] => {
+  const c = Math.cos(p[9]!), s = Math.sin(p[9]!), l = Math.exp(p[10]!) / 2, w = Math.exp(p[11]!) / 2
+  return ([[-l, -w], [l, -w], [l, w], [-l, w]] as const).map(([a, b]) => [p[7]! + c * a - s * b, p[8]! + s * a + c * b])
+}
