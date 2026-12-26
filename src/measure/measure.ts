@@ -46,3 +46,28 @@ const corners = (p: V): [number, number][] => {
   const c = Math.cos(p[9]!), s = Math.sin(p[9]!), l = Math.exp(p[10]!) / 2, w = Math.exp(p[11]!) / 2
   return ([[-l, -w], [l, -w], [l, w], [-l, w]] as const).map(([a, b]) => [p[7]! + c * a - s * b, p[8]! + s * a + c * b])
 }
+
+/** Damped least squares with a numeric slope. Small enough to run on every drag. */
+function settle(p0: V, errs: (p: V) => V, free: number[], rounds: number): { p: V; cost: number } {
+  let p = p0.slice(), r = errs(p), cost = r.reduce((s, v) => s + v * v, 0), damp = 1e-2
+  for (let k = 0; k < rounds; k++) {
+    const J = free.map((i) => { const q = p.slice(), e = 1e-5 * Math.max(1, Math.abs(p[i]!)); q[i]! += e; return errs(q).map((v, j) => (v - r[j]!) / e) })
+    const n = free.length
+    let better = false
+    for (let t = 0; t < 6 && !better; t++) {
+      const A = J.map((a, i) => { const row = J.map((b) => a.reduce((s, v, j) => s + v * b[j]!, 0)); row[i]! += damp * (row[i]! + 1e-9); row.push(-a.reduce((s, v, j) => s + v * r[j]!, 0)); return row })
+      for (let i = 0; i < n; i++) {
+        let best = i
+        for (let j = i + 1; j < n; j++) if (Math.abs(A[j]![i]!) > Math.abs(A[best]![i]!)) best = j
+        ;[A[i], A[best]] = [A[best]!, A[i]!]
+        const d = A[i]![i]! || 1e-12
+        for (let j = 0; j < n; j++) if (j !== i) { const m = A[j]![i]! / d; for (let c = i; c <= n; c++) A[j]![c]! -= m * A[i]![c]! }
+      }
+      const q = p.slice(); free.forEach((i, a) => { q[i]! += A[a]![n]! / (A[a]![a]! || 1e-12) })
+      const r2 = errs(q), c2 = r2.reduce((s, v) => s + v * v, 0)
+      if (Number.isFinite(c2) && c2 < cost) { better = true; const done = cost - c2 < 1e-9 * cost; p = q; r = r2; cost = c2; damp = Math.max(1e-7, damp / 5); if (done) return { p, cost } } else damp *= 6
+    }
+    if (!better) break
+  }
+  return { p, cost }
+}
