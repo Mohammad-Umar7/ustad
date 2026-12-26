@@ -58,3 +58,32 @@ async function ask(photo: string, temperature: number, signal?: AbortSignal): Pr
   const text = ((await r.json()) as { choices: { message: { content: string | null } }[] }).choices[0]?.message.content ?? ''
   return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)) as Raw
 }
+
+export type Reader = 'sarvam' | 'claude'
+/** Claude Opus 5.6 whenever its key is set, with Sarvam's own vision model behind it. PHOTO_READER=sarvam turns Opus off. */
+export const readerNow = (): Reader | null => (process.env.PHOTO_READER !== 'sarvam' && hasClaude() ? 'claude' : hasKey() ? 'sarvam' : hasClaude() ? 'claude' : null)
+
+export async function look(jpg: Buffer, signal?: AbortSignal, reader: Reader | null = readerNow()): Promise<Seen> {
+  if (reader === 'claude') {
+    try { return await lookClosely(jpg, signal) } catch (e) {
+      if (signal?.aborted || !hasKey()) throw e
+      console.warn('claude could not look, asking Sarvam', String(e).slice(0, 200))
+    }
+  }
+  return glance(`data:image/jpeg;base64,${jpg.toString('base64')}`, signal)
+}
+
+async function glance(photo: string, signal?: AbortSignal): Promise<Seen> {
+  // Now and then it misses the note, or stops halfway through its answer. A second look nearly always works.
+  let o = await ask(photo, 0, signal).catch((e) => { if (signal?.aborted) throw e; return null })
+  if (!o || o.ref === 'none' || o.refCorners?.length !== 4) o = (await ask(photo, 0.3, signal).catch((e) => { if (!o) throw e; return null })) ?? o!
+  const four = (a: unknown) => (Array.isArray(a) && a.length === 4 && a.every(isPt) ? (a as [number, number][]) : [])
+  const top = four(o.top), refCorners = four(o.refCorners)
+  const outline = (Array.isArray(o.outline) && o.outline.length === 4 ? o.outline : [250, 250, 750, 750]) as Seen['outline']
+  return {
+    name: String(o.name).replace(/["\n]/g, '').slice(0, 32) || 'Item', kind: o.kind === 'carton' ? 'carton' : 'item', shape: o.shape === 'box' && top.length ? 'box' : 'round',
+    grams: typeof o.grams === 'number' && o.grams > 0 && o.grams < 30_000 ? Math.round(o.grams) : null, fragile: !!o.fragile,
+    ref: refCorners.length ? o.ref : 'none', refCorners, top, foot: pair(top, Array.isArray(o.base) ? o.base.filter(isPt) : [], outline), outline,
+    body: Array.isArray(o.body) && o.body.length === 2 && o.body[1] > o.body[0] ? [Math.max(outline[0], o.body[0]), Math.min(outline[2], o.body[1])] : [outline[0], outline[2]],
+  }
+}
