@@ -55,3 +55,36 @@ export function mount(canvas: HTMLCanvasElement, overlay: HTMLElement) {
   return () => { s.dispose(); stage = null }
 }
 export const resize = (w: number, h: number, insets: { l: number; r: number; t: number; b: number }) => stage?.resize(w, h, insets)
+
+function stageAct(o: Extract<Show, { kind: 'act' }>, fresh = false) {
+  const s = stage; if (!s) return
+  const shop = useShop.getState(), carton = cartonOf(o.plan)
+  endCompare(); if (fresh) s.clear()
+  const act: Act = { plan: o.plan, carton, products: shop.products, courier: shop.courier, clash: o.clash, refuse: o.refuse, free: o.free, fresh: o.fresh }
+  s.canDrag = false; stopStep()
+  const cue = direct(s, act, { portrait: portrait() })
+  const print = () => {
+    const m = s.rig!.labelMat; m.map?.dispose()
+    m.map = printLabel({ size: `${cm(o.plan.outer.l)}×${cm(o.plan.outer.w)}×${cm(o.plan.outer.h)}`, billed: `${o.plan.bill.billed / 1000} kg`, mode: shop.courier.mode === 'air' ? 'Air' : 'Surface' }); m.needsUpdate = true
+  }
+  print()
+  s.tl = cue.tl
+  set({ steps: cue.steps, t: 0, d: cue.tl.duration(), at: 0, playing: true, inside: false })
+  cue.tl.eventCallback('onComplete', () => { s.canDrag = true; s.touch(30); s.onTime(cue.tl.duration(), cue.tl.duration()); set({ playing: false }) })
+  if (calm() && !fresh) { cue.tl.progress(1); s.touch(30) } else cue.tl.play(0)
+  return cue
+}
+
+/** Jump anywhere in the film. */
+export function seek(t: number) {
+  const s = stage; if (!s?.tl) return
+  stopStep()
+  hushGuide(); endCompare(); s.tl.pause(); s.tl.time(t); s.canDrag = t >= s.tl.duration() - 0.01; s.onTime(t, s.tl.duration()); s.touch(30); set({ playing: false })
+}
+export function toggle() {
+  const s = stage; if (!s?.tl) return
+  unlockSound()
+  if (get().playing) { s.tl.pause(); set({ playing: false }) } else if (s.tl.progress() >= 0.999) replay()
+  else { s.tl.play(); set({ playing: true }) }
+}
+export function replay() { const p = useShop.getState().sol?.best; if (p) { endGuide(); stageAct({ kind: 'act', plan: p }, true) } }
