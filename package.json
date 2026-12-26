@@ -1,0 +1,51 @@
+{
+  "name": "dabba",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Tell Dabba what you're shipping, and it shows you exactly how to pack it for less.",
+  "scripts": {
+    "dev": "node --use-system-ca node_modules/vite/bin/vite.js",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "report": "tsx scripts/ten-orders.ts",
+    "eval": "tsx --use-system-ca --env-file=.env.local server/hear.eval.ts",
+    "eval:see": "tsx --use-system-ca --env-file=.env.local server/see.eval.ts",
+    "eval:speak": "tsx --use-system-ca --env-file=.env.local server/speak.eval.ts",
+    "eval:guide": "tsx --use-system-ca --env-file=.env.local server/guide.eval.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource-variable/anek-bangla": "^6.0.0",
+    "@fontsource-variable/anek-devanagari": "^6.0.0",
+    "@fontsource-variable/anek-gujarati": "^6.0.0",
+    "@fontsource-variable/anek-gurmukhi": "^6.0.0",
+    "@fontsource-variable/anek-kannada": "^6.0.0",
+    "@fontsource-variable/anek-latin": "^6.0.0",
+    "@fontsource-variable/anek-malayalam": "^6.0.0",
+    "@fontsource-variable/anek-odia": "^6.0.0",
+    "@fontsource-variable/anek-tamil": "^6.0.0",
+    "@fontsource-variable/anek-telugu": "^6.0.0",
+    "gsap": "^3.15.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "ws": "^8.23.4",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.4.0",
+    "jpeg-js": "^0.4.4",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
