@@ -81,3 +81,9 @@ export function collide(plan: Plan, carton: Carton, extra: Product): Collision |
   const { score: _score, ...rest } = best
   return rest
 }
+
+export const addTo = (order: OrderLine[], productId: string, n = 1): OrderLine[] => {
+  const hit = order.some((l) => l.productId === productId)
+  const next = hit ? order.map((l) => (l.productId === productId ? { ...l, qty: l.qty + n } : l)) : [...order, { productId, qty: n }]
+  return next.filter((l) => l.qty > 0)
+}
