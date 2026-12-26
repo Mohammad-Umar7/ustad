@@ -20,3 +20,23 @@ export const innerOf = (outer: Dims, wall: number): Dims => ({
   // Two layers of flap at the bottom and two at the top.
   h: outer.h - 4 * wall,
 })
+
+function toItems(order: OrderLine[], products: Map<string, Product>): Item[] {
+  const items: Item[] = []
+  order.forEach((line, group) => {
+    const product = products.get(line.productId)
+    if (!product) return
+    const s = wrapped(product)
+    const axes = [s.l, s.w, s.h]
+    const seen = new Set<string>()
+    const turns = (product.upright ? ALL_TURNS.slice(0, 2) : ALL_TURNS).flatMap((turn) => {
+      const [dx, dy, dz] = turn.map((a) => axes[a]!) as [number, number, number]
+      const key = `${dx}|${dy}|${dz}`
+      if (seen.has(key)) return []
+      seen.add(key)
+      return [{ turn, dx, dy, dz }]
+    })
+    for (let i = 0; i < line.qty; i++) items.push({ uid: `${product.id}#${i + 1}`, product, group, turns, volume: s.l * s.w * s.h })
+  })
+  return items
+}
