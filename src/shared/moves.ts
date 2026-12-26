@@ -97,3 +97,11 @@ export const inStep = (lines: string[], steps: Record<string, unknown>[]) => lin
   const key = s.cut_down_to ?? s.courier_price; if (key === undefined) return true
   const n = numbersIn(String(key))[0]; return n === undefined || numbersIn(lines[i]!).some((x) => Math.abs(x - n) < 0.001)
 })
+
+/** Words people say a hundred times while packing. No need to ask a model. */
+const QUICK: [RegExp, Move['op']][] = [
+  [/^(next|next step|agla|aage|aagey|ho gaya|hogaya|done|ok next|अगला|आगे|हो गया|हो गयी|हो गई|आगे बढ़ो|अगला स्टेप|next करो|அடுத்து|அடுத்தது|తర్వాత|తరువాత|ಮುಂದೆ|ಮುಂದಿನದು|അടുത്തത്|পরের|পরেরটা|এরপর|આગળ|पुढे|पुढचा|ਅੱਗੇ|ਅਗਲਾ|ପରବର୍ତ୍ତୀ)$/i, 'next'],
+  [/^(repeat|again|phir se|fir se|dobara|फिर से|दोबारा|एक बार फिर|மீண்டும்|మళ్ళీ|ಮತ್ತೆ|വീണ്ടും|আবার|ફરીથી|पुन्हा|ਫਿਰ ਤੋਂ)$/i, 'repeat'],
+  [/^(back|previous|peeche|pichhla|पीछे|पिछला|वापस)$/i, 'back'],
+  [/^(stop|bas|ruko|chup|रुको|बस|चुप|रुक जाओ|நிறுத்து|ఆపు|ನಿಲ್ಲಿಸು|নামা|থামো|થોભો|थांबा|ਰੁਕੋ)$/i, 'stop'],
+]
