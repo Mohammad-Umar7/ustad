@@ -168,3 +168,28 @@ export function measure(m: Marks, guess?: Size): Found | null {
   })
   return best
 }
+
+/** Size of a round thing (mug, jar, bottle) from its outline: [left, top, right, bottom]. */
+export function measureRound(ref: Pt[], real: readonly [number, number], [x0, y0, x1, y1]: [number, number, number, number], longer = 1, handle = 1, guess = { d: 80, h: 90 }): Found | null {
+  const card = clockwise(ref, ref)
+  if (card.length !== 4 || Math.abs(area(card)) < 1e-4) return null
+  let best = { p: [] as V, cost: Infinity }
+  for (const cam of cameras(card, real)) {
+    const errs = (p: V) => {
+      const at = eye(p), h = Math.exp(p[12]!), rad = Math.exp(p[10]!) / 2
+      let [a, b, c, d] = [Infinity, Infinity, -Infinity, -Infinity]
+      for (let i = 0; i < 32; i++) for (const z of [0, h]) { const [x, y] = at(p[7]! + rad * Math.cos((i * Math.PI) / 16), p[8]! + rad * Math.sin((i * Math.PI) / 16), z); a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y) }
+      return [(a - x0) / BLUR, (b - y0) / BLUR, (c - x1) / BLUR, (d - y1) / BLUR]
+    }
+    const p = cam.p.slice(), mid = onTable(cam.p, [(x0 + x1) / 2, y1 - (y1 - y0) * 0.15])
+    p[7] = mid[0]; p[8] = mid[1]; p[10] = p[11] = Math.log(guess.d); p[12] = Math.log(guess.h)
+    const got = settle(p, errs, [7, 8, 10, 12], 40)
+    got.p[11] = got.p[10]!
+    // Square to the photo, so the drawn box looks natural around it.
+    got.p[9] = -got.p[3]!
+    if (longer > 1.04) { const d = Math.exp(got.p[10]!), more = d * (Math.min(1.8, longer) - 1); got.p[10] = Math.log(d + more); got.p[7]! += handle * Math.cos(got.p[9]!) * more / 2; got.p[8]! += handle * Math.sin(got.p[9]!) * more / 2 }
+    got.cost += cam.cost
+    if (got.cost < best.cost) best = got
+  }
+  return Number.isFinite(best.cost) ? answer(best.p, Math.sqrt(best.cost / 12) * BLUR * 1000) : null
+}
