@@ -204,3 +204,38 @@ const WORKLET = `registerProcessor('to16k', class extends AudioWorkletProcessor 
     return true
   }
 })`
+let stream: MediaStream | null = null
+let node: AudioWorkletNode | null = null
+let source: MediaStreamAudioSourceNode | null = null
+let ear: AnalyserNode | null = null
+let loaded = false
+let opens = 0
+
+export async function startMic() {
+  if (get().mic === 'on' || get().mic === 'opening') return
+  set({ mic: 'opening', note: '', you: '', dabba: '' }); retries = 0
+  const ctx = player(), mine = ++opens
+  try {
+    const got = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })
+    // Tapped again while the browser was still asking: they changed their mind.
+    if (mine !== opens) { got.getTracks().forEach((t) => t.stop()); return }
+    stream = got
+  } catch { if (mine === opens) set({ mic: 'denied' }); return }
+  try {
+    if (!loaded) { const u = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })); await ctx.audioWorklet.addModule(u); URL.revokeObjectURL(u); loaded = true }
+    if (mine !== opens) return
+    await send({ t: 'mic', on: true })
+    if (mine !== opens) return
+    source = ctx.createMediaStreamSource(stream); ear = ctx.createAnalyser(); ear.fftSize = 256; ear.smoothingTimeConstant = 0.6
+    node = new AudioWorkletNode(ctx, 'to16k', { numberOfOutputs: 0 })
+    node.port.onmessage = (e) => { if (ws?.readyState === WebSocket.OPEN && ws.bufferedAmount < 200_000) ws.send(e.data as ArrayBuffer) }
+    source.connect(ear); source.connect(node)
+    foley('tick')
+  } catch (e) { if (mine !== opens) return; console.warn('mic', e); stopMic(); set({ mic: 'failed' }) }
+}
+function stopMic() {
+  opens++
+  clearTimeout(restTimer)
+  node?.port.close(); node?.disconnect(); source?.disconnect(); stream?.getTracks().forEach((t) => t.stop())
+  node = null; source = null; stream = null; ear = null
+}
