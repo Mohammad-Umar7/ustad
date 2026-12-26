@@ -31,3 +31,22 @@ export async function chat(messages: Msg[], o: ChatOpts = {}): Promise<string> {
   const j = (await r.json()) as { choices: { message: { content: string | null } }[] }
   return j.choices[0]?.message.content ?? ''
 }
+
+export async function* chatStream(messages: Msg[], o: ChatOpts = {}): AsyncGenerator<string> {
+  const r = await post('/v2/chat/completions', chatBody(messages, o, true), o.signal, 10_000)
+  if (!r.ok || !r.body) throw new Error(`chat ${r.status}`)
+  const dec = new TextDecoder()
+  let buf = ''
+  for await (const chunk of r.body as unknown as AsyncIterable<Uint8Array>) {
+    buf += dec.decode(chunk, { stream: true })
+    let cut: number
+    while ((cut = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, cut).trim(); buf = buf.slice(cut + 1)
+      if (!line.startsWith('data:')) continue
+      const data = line.slice(5).trim()
+      if (data === '[DONE]') return
+      const text = (JSON.parse(data) as { choices?: { delta?: { content?: string } }[] }).choices?.[0]?.delta?.content
+      if (text) yield text
+    }
+  }
+}
