@@ -136,3 +136,31 @@ label:has(> .hide:focus-visible) { outline: 2px solid var(--ink); outline-offset
 .tick { display: flex !important; gap: 10px; align-items: center; min-height: 32px } .tick input { width: 20px !important; height: 20px !important; flex: none; appearance: auto !important; accent-color: var(--ink) } .tick span { margin: 0 !important; color: var(--ink) !important; font-size: 15px !important }
 .facts .solid { height: 52px; background: var(--ink); color: var(--paper) } .facts .solid:hover:not(:disabled) { background: #35312b } .fine { font-size: 14px; color: var(--soft) }
 .again { display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; cursor: pointer; flex: none }
+
+@media (max-width: 1180px) and (min-width: 820px) and (min-height: 521px) {
+  .left { width: 230px; left: 20px } h1 { left: 20px } .side { width: 256px; right: 24px } .dock { width: calc(100vw - 560px); min-width: 400px } .caption { font-size: 22px } .row form input::placeholder { color: transparent } .cost output { font-size: 54px }
+}
+@media (max-height: 700px) and (min-width: 820px) and (min-height: 521px) { .bars { display: none } .caption { font-size: 22px } }
+
+@media (max-width: 819px), (max-height: 520px) {
+  h1 { left: 16px; top: max(14px, env(safe-area-inset-top)); font-size: 30px }
+  .side { left: 14px; right: 14px; top: max(56px, calc(env(safe-area-inset-top) + 44px)); width: auto }
+  .label { box-shadow: none; display: grid; grid-template-columns: 1fr auto; } .label > * { border: 0 }
+  .top, .weights, .room, .bars, .rates, .cost p { display: none }
+  .size { border-right: 2px solid var(--ink) !important; grid-template-columns: repeat(3, auto) 1fr } .size > div { padding: 6px 9px 1px 11px } .size dd { font-size: 21px } .size .unit { padding: 0 6px 6px }
+  .cost { padding: 4px 14px 0 } .cost output { font-size: 42px }
+  .views { justify-content: space-between; gap: 0; margin-top: 4px } .views button { min-height: 44px; font-size: 15px }
+  .dock { left: 14px; right: 14px; bottom: max(12px, env(safe-area-inset-bottom)); width: auto; min-width: 0; transform: none; gap: 10px }
+  .caption { font-size: 21px; min-height: 2.64em } .caption.note { font-size: 16px } .try button { font-size: 16.5px; min-height: 40px } .try button:nth-child(3) { display: none } .try > div { gap: 0 14px }
+  .names span { padding-left: 5px; font-size: 12.5px } .names b { display: none } .names .now { flex-grow: 3.2 !important } .names .now b { display: block }
+  .strip { height: 40px } .icon { width: 44px; height: 44px } .tape { gap: 2px }
+  .row { height: 54px; gap: 8px; margin-bottom: 46px } .talk { padding: 2px 17px 0 14px } .talk.on .wave { width: 40px } .talk.on span { min-width: 0 } .solid { padding: 2px 13px 0; font-size: 16px }
+  .row form input { font-size: 17px } .photo-tip span { font-size: 14.5px } .order { margin: 0; padding-right: 0 } .boxes li { padding-right: 40px } .boxes .gone { right: 0; width: 44px; height: 40px; margin-top: -20px }
+  .photo { width: 100vw; height: 100dvh } .photo[open] { grid-template-columns: 1fr; grid-template-rows: minmax(0, 46dvh) minmax(0, 1fr) } .facts { padding: 14px 16px 18px; gap: 12px } .facts fieldset { gap: 12px } .say { font-size: 17.5px; min-height: 2.6em } .shut { right: 6px; top: 4px }
+  .sound { right: 8px; top: max(8px, env(safe-area-inset-top)); bottom: auto }
+  .handle { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: calc(46px + env(safe-area-inset-bottom) * .5); display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 650; border-top: 1.5px solid var(--line); background: var(--mat) } .handle b { display: none }
+  .left { z-index: 2; left: 0; right: 0; top: auto; bottom: 46px; width: auto; max-height: 74vh; background: var(--mat); border-top: 2px solid var(--ink); padding: 8px 16px 14px; transform: translateY(calc(100% + 50px)); visibility: hidden; transition: transform .34s cubic-bezier(.2, .8, .2, 1), visibility 0s .34s; overflow: auto }
+  .sheet .left { transform: none; visibility: visible; pointer-events: auto; transition: transform .34s cubic-bezier(.2, .8, .2, 1) }
+  .count { grid-template-columns: 44px 30px 44px; height: 44px } .count button { height: 44px } .marks button { min-height: 40px }
+  .sizes input { height: 44px; font-size: 16px } .small { height: 44px } .more { min-height: 46px }
+}
