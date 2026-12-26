@@ -94,3 +94,25 @@ function cameras(card: Pt[], real: readonly [number, number]) {
   }
   return out.filter((o) => Number.isFinite(o.cost))
 }
+
+/** The spot on the table behind a point of the photo. */
+const onTable = (p: V, at: Pt): Pt => {
+  const see = eye(p), q = settle([0, 0], ([x, y]) => { const s = see(x!, y!, 0); return [(s[0] - at[0]) / BLUR, (s[1] - at[1]) / BLUR] }, [0, 1], 25).p
+  return [q[0]!, q[1]!]
+}
+
+const answer = (p: V, off: number): Found => {
+  const at = eye(p), c = corners(p), [l, w, h] = [Math.exp(p[10]!), Math.exp(p[11]!), Math.exp(p[12]!)] as [number, number, number]
+  // Start the ring so its first edge is a long one.
+  const ring = l >= w ? c : [...c.slice(1), c[0]!]
+  return { size: { l: Math.max(l, w), w: Math.min(l, w), h }, top: ring.map(([x, y]) => at(x, y, h)), foot: ring.map(([x, y]) => at(x, y, 0)), off, focal: Math.exp(p[0]!), p }
+}
+
+/** Without one bottom corner there is no telling how tall a thing is. */
+const enough = (m: Marks) => m.foot.some(Boolean) && m.top.filter(Boolean).length + m.foot.filter(Boolean).length >= 5 && m.top.filter(Boolean).length >= 3
+
+const tidy = (m: Marks) => {
+  const known = m.top.filter((p): p is Pt => !!p), card = clockwise(m.ref, m.ref)
+  if (card.length !== 4 || m.top.length !== 4 || !enough(m) || Math.abs(area(card)) < 1e-4 || Math.abs(area(known)) < 1e-5) return null
+  return { card, known, top: clockwise(m.top, known), foot: clockwise(m.foot, known), flat: sheet(m.real) }
+}
