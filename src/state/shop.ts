@@ -81,3 +81,12 @@ export function parcelFacts(s: Snapshot, sol: Solution, all = false): Record<str
     } : {}),
   }
 }
+
+const NAMES_HI: Record<string, string> = { giftbox: 'गिफ्ट बॉक्स', jar: 'जार कैंडल', soap: 'साबुन', mug: 'मग', diary: 'डायरी', sachet: 'सैंपल' }
+
+/** Said when the model is busy or tried to make a number up. */
+function plain(lang: string, f: { price: string; saved?: string; cut?: string; problem?: string; same?: boolean }): string | undefined {
+  if (lang === 'hi') return [f.problem, f.same ? `दाम वही रहेगा, ${f.price}।` : `कूरियर का खर्च ${f.price}।`, f.cut && `बॉक्स को ${f.cut} cm पर काटकर मोड़ो।`, f.saved && `${f.saved} बचेंगे।`].filter(Boolean).join(' ')
+  if (lang === 'en') return [f.problem, f.same ? `The price stays at ${f.price}.` : `Shipping comes to ${f.price}.`, f.cut && `Cut and fold the box at ${f.cut} cm.`, f.saved && `That saves ${f.saved}.`].filter(Boolean).join(' ')
+  return undefined
+}
