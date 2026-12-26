@@ -92,3 +92,71 @@ class Ink {
     this.geo.computeBoundingSphere()
   }
 }
+
+class Side {
+  readonly group = new THREE.Group()
+  readonly upper = new THREE.Group()
+  readonly flap = new THREE.Group()
+  readonly bottom = new THREE.Group()
+  private wall: Panel; private a1: Panel; private a2: Panel; private b1: Panel; private b2: Panel; private under: Panel
+  private ink: Ink; private inkUp: Ink; private inkWaste: Ink
+  readonly mats: THREE.MeshStandardMaterial[]
+  private wasteMats: THREE.MeshStandardMaterial[]
+  private edge: THREE.LineBasicMaterial
+  constructor(private c: Carton, readonly len: number, readonly major: boolean, wide: boolean) {
+    const mk = () => { const b = board(); return [b.side, b.side, b.cut, b.cut, b.face, b.face] }
+    const mats = mk(), waste = mk(), floor = mk()
+    const { w, h } = c.outer
+    const print = new THREE.MeshStandardMaterial({ map: boxPrint(len, h, `${c.outer.l / 10} × ${w / 10} × ${h / 10} cm   3 ply`, wide), transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 })
+    this.mats = [...new Set(mats), print]
+    this.wasteMats = [...new Set(waste)]
+    this.edge = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0 })
+    const p = (m: THREE.Material[]) => new Panel(c.wall, m, this.edge)
+    this.wall = p(mats); this.under = p(floor); this.a1 = p(mats); this.b1 = p(mats); this.a2 = p(waste); this.b2 = p(waste)
+    this.ink = new Ink(print, h); this.inkUp = new Ink(print, h); this.inkWaste = new Ink(print, h)
+    this.group.add(this.wall.mesh, this.ink.mesh, this.bottom, this.upper)
+    this.upper.add(this.a1.mesh, this.inkUp.mesh, this.a2.mesh, this.inkWaste.mesh, this.flap)
+    this.flap.add(this.b1.mesh, this.b2.mesh)
+    this.bottom.add(this.under.mesh)
+  }
+  update(p: CartonPose, show: number) {
+    const { c } = this
+    const H = c.outer.h, F = c.outer.w / 2, t = c.wall
+    const len = this.major ? this.len : this.len - 2 * t
+    const h = Math.min(p.h, H), d = H - h, S = d + F
+    const keep = p.trim > 0 || p.slit > 0 ? Math.min(S, this.major ? F : Math.min(S, c.outer.l / 2)) : S
+    const under = this.major ? 0 : t
+    const flapW = len - (this.major ? 0 : 1)
+
+    this.wall.set(len, 0, h - under)
+    this.ink.set(len, 0, h - under)
+    this.upper.position.y = (h - under) * U
+    this.a1.set(flapW, h, h + Math.min(keep, d))
+    this.inkUp.set(flapW, h, h + Math.min(keep, d))
+    this.a2.set(flapW, h + Math.min(keep, d), H, 1, Math.min(keep, d))
+    this.inkWaste.set(flapW, h + Math.min(keep, d), H, Math.min(keep, d))
+    this.flap.position.y = d * U
+    const bk = Math.max(0, keep - d)
+    this.b1.set(flapW, H, H + bk)
+    this.b2.set(flapW, H + bk, H + F, 1, bk)
+
+    const fold = this.major ? p.foldMajor : p.foldMinor, flap = this.major ? p.flapMajor : p.flapMinor
+    this.upper.rotation.x = -HALF * fold
+    this.flap.rotation.x = flap >= 0 ? -HALF * flap : -flap * 2.45
+    // Offcuts lift away and vanish.
+    const w = p.trim
+    for (const m of [this.a2.mesh, this.b2.mesh, this.inkWaste.mesh]) { m.position.set(0, w * 1.1, w * w * 0.9); m.rotation.x = w * 0.7; if (w >= 0.999) m.visible = false }
+
+    this.under.set(flapW, 0, F, -1)
+    this.bottom.position.y = under * U
+    this.bottom.rotation.x = HALF * (this.major ? p.botMajor : p.botMinor)
+
+    const o = 1 - (1 - 0.1) * show
+    for (const m of this.mats) { m.opacity = o; m.depthWrite = o > 0.6 && !m.polygonOffset }
+    for (const m of this.wasteMats) { m.opacity = (1 - w) * o; m.depthWrite = o > 0.6 && w < 0.4 }
+    this.edge.opacity = 0.42 * show
+    const solid = o > 0.6
+    for (const m of [this.wall, this.a1, this.b1]) m.mesh.castShadow = solid
+  }
+  paint(tint: THREE.Color) { for (const m of this.mats) m.emissive.copy(tint) }
+}
