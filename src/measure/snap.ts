@@ -91,3 +91,14 @@ export function wholeNote(img: Pixels, ref: Pt[]): boolean {
     return !a || !b ? false : Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) > 12
   })
 }
+
+/** One corner of a rectangle is often misplaced. Try each one where the other three say it should be. */
+function straighten(img: Pixels, ring: Pt[], real: Marks['real']): Pt[] {
+  const S = Math.max(img.width, img.height), tidy = (r: Pt[]) => { let m: Marks = { ref: r, real, top: [], foot: [] }; for (const k of [0.016, 0.009, 0.005]) m = pull(img, m, S * k); return m.ref }
+  let best = tidy(ring), most = seen(img, loop(best))
+  ring.forEach((_, i) => {
+    const [a, b, c] = [ring[(i + 3) % 4]!, ring[(i + 1) % 4]!, ring[(i + 2) % 4]!], r = tidy(ring.map((p, j): Pt => (j === i ? [a[0] + b[0] - c[0], a[1] + b[1] - c[1]] : p))), v = seen(img, loop(r))
+    if (v > most + 0.06) { best = r; most = v }
+  })
+  return best
+}
