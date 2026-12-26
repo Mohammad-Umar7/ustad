@@ -51,3 +51,14 @@ export interface OrderLine { productId: string; qty: number }
 
 /** Which product axis ends up along the carton's length, width and height. */
 export type Turn = readonly [0 | 1 | 2, 0 | 1 | 2, 0 | 1 | 2]
+
+export interface Placement {
+  uid: string
+  productId: string
+  /** Corner of the wrapped item, from the carton's inside corner. x: length, y: width, z: up. */
+  x: number; y: number; z: number
+  /** Wrapped size as placed. */
+  dx: number; dy: number; dz: number
+  turn: Turn
+  pad: number
+}
