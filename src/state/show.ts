@@ -28,3 +28,30 @@ let stage: Stage | null = null
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const portrait = () => innerWidth < innerHeight * 0.9 || (innerWidth < 820 && innerHeight > 520)
 const cartonOf = (p: Plan) => useShop.getState().cartons.find((c) => c.id === p.cartonId)!
+
+export function mount(canvas: HTMLCanvasElement, overlay: HTMLElement) {
+  const s = (stage = new Stage(canvas, overlay))
+  s.onTime = (t, d) => { const { steps } = get(); let at = 0; steps.forEach((x, i) => { if (x.at <= t + 0.02) at = i }); set({ t, d, at }) }
+  let tier = 0
+  s.onLive = (now) => {
+    const was = useLive.getState()
+    if (!now) { if (was.bill) useLive.setState({ bill: null, outer: null }); tier = 0; return }
+    const { lid, outer, bill } = now
+    if (Math.abs(was.lid - lid) < 0.05 && was.bill?.cost === bill.cost && was.outer?.l === outer.l && was.bill.actual === bill.actual) return
+    if (tier && tier !== bill.cost && s.fx.ruler > 0.9) foley(bill.cost < tier ? 'step' : 'tick')
+    tier = bill.cost
+    useLive.setState({ lid, outer, bill })
+  }
+  s.onDrag = (phase) => {
+    if (phase === 'start') { unlockSound(); set({ dragging: true }) }
+    if (phase !== 'end') return
+    set({ dragging: false })
+    const p = useShop.getState().sol?.best; if (!p) return
+    const home = p.cutTo ?? cartonOf(p).outer.h
+    gsap.to(s.fx, { lid: home, duration: 0.9, ease: 'elastic.out(1, 0.55)', onUpdate: () => { const r = s.rig; if (r && r.pose.foldMajor > 0.5) r.pose.h = s.fx.lid; s.touch() } })
+  }
+  const first = useShop.getState().sol?.best
+  if (first) stageAct({ kind: 'act', plan: first })
+  return () => { s.dispose(); stage = null }
+}
+export const resize = (w: number, h: number, insets: { l: number; r: number; t: number; b: number }) => stage?.resize(w, h, insets)
