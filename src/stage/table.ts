@@ -28,3 +28,19 @@ export function makeMat() {
   g.add(shadow)
   return g
 }
+
+/** A soft pool of darkness where something touches the table. */
+export function makeContact() {
+  const t = tex(canvas(256, 256, (g) => {
+    const d = g.createImageData(256, 256)
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+      const dx = Math.max(0, Math.abs(x - 127.5) - 84) / 43, dy = Math.max(0, Math.abs(y - 127.5) - 84) / 43
+      const a = Math.pow(Math.max(0, 1 - Math.hypot(dx, dy)), 2.1)
+      d.data[(y * 256 + x) * 4 + 3] = a * 255
+    }
+    g.putImageData(d, 0, 0)
+  }))
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: t, color: '#2a1d10', transparent: true, opacity: 0.4, depthWrite: false }))
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.004; m.renderOrder = 1
+  return m
+}
