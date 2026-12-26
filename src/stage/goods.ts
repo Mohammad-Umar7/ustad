@@ -21,3 +21,37 @@ function paper(base: string, draw?: (g: CanvasRenderingContext2D, w: number, h: 
     draw?.(g, w, h)
   }))
 }
+
+function giftBox(p: Product) {
+  const g = new THREE.Group()
+  const { l, w, h } = p.size
+  const lidH = h * 0.42
+  const k = 4
+  // A block-printed lid: rows of small flames, the way a hand-carved stamp repeats, never quite even.
+  const top = paper('#20386b', (c, W, H) => {
+    const flame = (x: number, y: number, s: number) => {
+      c.beginPath(); c.moveTo(x, y - s); c.bezierCurveTo(x + s * 0.75, y - s * 0.1, x + s * 0.55, y + s * 0.62, x, y + s * 0.62); c.bezierCurveTo(x - s * 0.55, y + s * 0.62, x - s * 0.75, y - s * 0.1, x, y - s); c.fill()
+    }
+    const step = 66
+    for (let r = 0; r * step < H + step; r++) for (let q = 0; q * step < W + step; q++) {
+      const x = q * step + (r % 2 ? step / 2 : 0) + Math.random() * 2, y = r * step + 24 + Math.random() * 2
+      c.fillStyle = `rgba(240,196,92,${0.78 + Math.random() * 0.2})`; flame(x, y, 19)
+      c.fillStyle = '#20386b'; flame(x, y + 5, 8)
+    }
+    const lw = W * 0.56, lh = H * 0.4, x = (W - lw) / 2, y = (H - lh) / 2
+    c.fillStyle = '#f3ead6'; c.fillRect(x, y, lw, lh)
+    c.strokeStyle = '#20386b'; c.lineWidth = 3; c.strokeRect(x + 10, y + 10, lw - 20, lh - 20)
+    c.fillStyle = '#20386b'; c.textAlign = 'center'; c.textBaseline = 'middle'
+    c.font = font(76, 700); c.fillText('roshni', W / 2, y + lh * 0.45)
+    c.font = font(24, 500); c.fillText('two hand-poured candles', W / 2, y + lh * 0.75)
+  }, l * k, w * k)
+  const navy = std({ color: '#20386b', roughness: 0.82 }), cream = std({ color: '#e9dfc8', roughness: 0.88 })
+  const base = mesh(new RoundedBoxGeometry((l - 2.4) * U, (h - 2) * U, (w - 2.4) * U, 3, 1.1 * U), cream)
+  base.position.y = -1 * U
+  const lid = mesh(new RoundedBoxGeometry(l * U, lidH * U, w * U, 3, 1.2 * U), navy)
+  lid.position.y = (h / 2 - lidH / 2) * U
+  const face = mesh(new THREE.PlaneGeometry((l - 1.6) * U, (w - 1.6) * U), std({ map: top, roughness: 0.78 }))
+  face.rotation.x = -Math.PI / 2; face.position.y = (h / 2) * U + 0.0006; face.castShadow = false
+  g.add(base, lid, face)
+  return g
+}
