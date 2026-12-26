@@ -181,4 +181,18 @@ export class Stage {
     c.addEventListener('wheel', (e) => { e.preventDefault(); this.user.zoom = clamp(this.user.zoom * Math.exp(-e.deltaY * 0.0011), 0.6, 2.4); this.touch(20) }, { passive: false })
     c.addEventListener('dblclick', () => this.recentre())
   }
+
+  dragLid(mm: number) {
+    const t = this.truth; if (!t) return
+    this.fx.lid = clamp(mm, t.min, t.max)
+    const rig = this.rig
+    if (rig && rig.pose.foldMajor > 0.5) rig.pose.h = this.fx.lid
+    this.onDrag('move', this.fx.lid)
+    this.touch()
+  }
+
+  toScreen(v: THREE.Vector3) {
+    const p = v.clone().project(this.camera)
+    return { x: ((p.x + 1) / 2) * this.size.w, y: ((1 - p.y) / 2) * this.size.h, z: p.z }
+  }
 }
