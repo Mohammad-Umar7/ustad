@@ -61,3 +61,8 @@ test('one corner in the wrong place is spotted and ignored', () => {
     near(got.size.l, 170, 0.04, `length without ${side} ${k}`); near(got.size.w, 125, 0.04, 'width'); near(got.size.h, 52, 0.08, 'height')
   }
 })
+test('dragging a corner updates the size from where it was', () => {
+  const { marks } = photo(0.75, 380, 360, [170, 125, 52], 0.5, 0.2), off = { ...marks, top: marks.top.map((p, i) => (i === 1 && p ? [p[0] + 0.02, p[1] + 0.01] : p)) } as Marks
+  const got = nudge(marks, measure(off)!)!
+  near(got.size.l, 170, 0.02, 'length'); near(got.size.w, 125, 0.02, 'width'); near(got.size.h, 52, 0.03, 'height')
+})
