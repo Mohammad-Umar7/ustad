@@ -64,3 +64,42 @@ useTalk.subscribe((s, was) => {
 
 export const tellTable = () => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'table', table: tableFor(guideNote()) } satisfies Up)) }
 export function setLang(lang: Lang) { localStorage.setItem('dabba-lang', lang); set({ lang }) }
+
+// ── words coming down ───────────────────────────────────────────────────────
+
+function hear(m: Down) {
+  switch (m.t) {
+    case 'mic': if (m.state === 'on' && get().mic !== 'opening' && get().mic !== 'on') ws?.send('{"t":"mic","on":false}'); else if (m.state === 'on') { retries = 0; set({ mic: 'on', note: '' }); rest() } else if (m.state === 'failed') { stopMic(); set({ mic: 'failed' }) } else if (get().mic === 'on') dropped(); break
+    case 'voice':
+      if (m.on) { rest(); if (talking()) dim(true); else set({ phase: 'hearing', you: '', youDone: false, note: '' }) }
+      else if (get().phase === 'hearing' && !get().you) set({ phase: 'idle', youDone: true })
+      break
+    case 'hearing': {
+      // Two real words over the top of Dabba means "let me speak".
+      if (talking()) { if (m.text.trim().split(/\s+/).length < 2) break; hush() }
+      set({ phase: 'hearing', you: m.text, youDone: false, dabba: '' }); break
+    }
+    case 'heard': hush(); turn = m.id; heardAt = performance.now(); set({ you: m.text, youDone: true, phase: 'thinking', dabba: '', note: '' }); if (catcher?.(m.text)) { turn = -1; if (get().phase === 'thinking') set({ phase: 'idle' }) } break
+    case 'ignored': dim(false); if (!talking()) set({ phase: 'idle', note: m.id ? 'ignored' : '', youDone: true }); break
+    case 'do': {
+      if (m.id !== turn) break
+      if (isLang(m.lang)) setLang(m.lang)
+      set({ ms: Math.round(performance.now() - heardAt) })
+      act(m.id, m.moves, get().you, get().lang); break
+    }
+    case 'line': if (m.id === turn) set((s) => ({ dabba: s.dabba ? `${s.dabba} ${m.text}` : m.text })); break
+    case 'lines': waitingLines.get(m.id)?.(m.lines); waitingLines.delete(m.id); break
+    case 'said': if (m.id === turn) finish(); break
+    case 'sorry': if (m.why === 'offline' || m.id === turn || m.id === 0) set({ phase: 'idle', note: m.why }); if (m.id === 0) { stopMic(); set({ mic: 'off' }) } break
+  }
+}
+
+function act(id: number, moves: Parameters<typeof apply>[0], said: string, lang: Lang) {
+  const out = apply(moves, lang)
+  if ('answer' in out.facts) Object.assign(out.facts, inBulk(said))
+  if (moves[0]?.op === 'stop') { set({ phase: 'idle' }); onOutcome(out, lang); return }
+  const handled = onOutcome(out, lang)
+  tellTable()
+  if (!handled) void send({ t: 'facts', id, said, facts: out.facts, lang })
+  else if (get().phase === 'thinking') set({ phase: 'idle' })
+}
