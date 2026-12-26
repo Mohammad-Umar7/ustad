@@ -186,3 +186,21 @@ export function drop() {
   if (ws?.readyState === WebSocket.OPEN) ws.send('{"t":"hush"}')
   if (get().phase === 'thinking') set({ phase: 'idle' })
 }
+
+// ── the microphone ──────────────────────────────────────────────────────────
+
+const WORKLET = `registerProcessor('to16k', class extends AudioWorkletProcessor {
+  constructor() { super(); this.step = sampleRate / ${MIC_RATE}; this.at = 0; this.sum = 0; this.n = 0; this.out = new Int16Array(640); this.k = 0 }
+  process([input]) {
+    const x = input[0]; if (!x) return true
+    for (let i = 0; i < x.length; i++) {
+      this.sum += x[i]; this.n++; this.at++
+      if (this.at >= this.step) {
+        this.at -= this.step; const v = Math.max(-1, Math.min(1, this.sum / this.n)); this.sum = 0; this.n = 0
+        this.out[this.k++] = v * 32767
+        if (this.k === 640) { this.port.postMessage(this.out.buffer, [this.out.buffer]); this.out = new Int16Array(640); this.k = 0 }
+      }
+    }
+    return true
+  }
+})`
