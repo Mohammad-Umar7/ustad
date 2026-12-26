@@ -116,3 +116,29 @@ const tidy = (m: Marks) => {
   if (card.length !== 4 || m.top.length !== 4 || !enough(m) || Math.abs(area(card)) < 1e-4 || Math.abs(area(known)) < 1e-5) return null
   return { card, known, top: clockwise(m.top, known), foot: clockwise(m.foot, known), flat: sheet(m.real) }
 }
+type Tidy = NonNullable<ReturnType<typeof tidy>>
+const errors = ({ top, foot, flat }: Tidy, mine: Pt[]) => (p: V) => {
+  const at = eye(p), r: V = [lens(p)], c = corners(p), h = Math.exp(p[12]!)
+  flat.forEach(([x, y], i) => miss(r, at(x, y, 0), mine[i]!))
+  c.forEach(([x, y], i) => { const t = top[i], f = foot[i]; if (t) miss(r, at(x, y, h), t); if (f) miss(r, at(x, y, 0), f) })
+  return r
+}
+const ALL = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+const offBy = (cost: number, t: Tidy) => Math.sqrt(cost / (8 + (t.known.length + t.foot.filter(Boolean).length) * 2)) * BLUR * 1000
+
+function fit(m: Marks, guess: Size = { l: 180, w: 120, h: 80 }): Found | null {
+  const t = tidy(m); if (!t) return null
+  const { card, known, foot } = t, seen = foot.findIndex(Boolean)
+  let best = { p: [] as V, cost: Infinity }
+  for (const cam of cameras(card, m.real)) for (const turn of [0, 1]) {
+    const errs = errors(t, turn ? [...card.slice(1), card[0]!] : card), mid = onTable(cam.p, seen >= 0 ? foot[seen]! : known[0]!)
+    for (let k = 0; k < 8; k++) {
+      const p = cam.p.slice(); p[7] = mid[0]; p[8] = mid[1]; p[9] = (k * Math.PI) / 4; p[10] = Math.log(guess.l); p[11] = Math.log(guess.w); p[12] = Math.log(guess.h)
+      const a = settle(p, errs, [7, 8, 9, 10, 11, 12], 12)
+      if (a.cost > best.cost * 40) continue
+      const b = settle(a.p, errs, ALL, 30)
+      if (b.cost < best.cost && Math.cos(b.p[1]!) > 0.05) best = b
+    }
+  }
+  return Number.isFinite(best.cost) ? answer(best.p, offBy(best.cost, t)) : null
+}
