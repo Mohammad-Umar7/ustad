@@ -18,3 +18,16 @@ describe('mixed orders the search used to get wrong', () => {
   })
   it('does not refuse an order that fits', () => { expect(cost({ giftbox: 3, soap: 1, diary: 1, sachet: 2 })).toBeLessThanOrEqual(220) })
 })
+
+describe('what it says when something does not fit', () => {
+  it('measures against the biggest box, not the smallest', () => {
+    const o = go({ op: 'new', name: 'Pipe', l: 50, w: 10, h: 10, grams: 300, qty: 1 })
+    expect(o.facts.problem).toBe('Pipe is 11.6 cm too long for the biggest box')
+    expect(order()).toEqual({ giftbox: 2 })
+  })
+  it('names the thing that was just added', () => {
+    go({ op: 'add', item: 'jar', qty: 1 })
+    let last = go({ op: 'add', item: 'giftbox', qty: 1 }); for (let i = 0; i < 12 && !last.facts.problem; i++) last = go({ op: 'add', item: 'giftbox', qty: 1 })
+    expect(last.facts.problem).toMatch(/no room left for another Candle gift box/)
+  })
+})
