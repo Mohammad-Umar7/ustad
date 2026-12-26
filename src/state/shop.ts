@@ -191,3 +191,19 @@ export function inBulk(said: string): Record<string, string> {
   const month = DAILY.test(said) && MONTH.test(said)
   return { ...(month && saved > 0 ? { [`in_a_month_of_30_days_at_${n}_a_day`]: `${rs(n * 30 * saved)} saved in all` } : {}), [`for_${n}_parcels_like_this`]: `courier costs ${rs(n * p.best.bill.cost)} in all${saved > 0 ? `, that is ${rs(n * saved)} saved in all, at ${rs(saved)} each` : ', nothing more to save on these'}` }
 }
+
+/** Changes made by hand that have no spoken move, such as the courier's own rates. */
+export function amend(patch: Partial<Snapshot>): Outcome {
+  const now = useShop.getState(), d = { ...only(now), ...patch }, sol = run(d)
+  if (sol && !sol.best) { useShop.setState({ trouble: 'Without that box, this order has nowhere to go' }); return { show: { kind: 'still' }, facts: {} } }
+  commit(now, d, sol)
+  return { show: sol?.best ? { kind: 'act', plan: sol.best } : { kind: 'still' }, facts: {} }
+}
+
+const freshUid = (a: Plan, b: Plan, id: string) => { const had = new Set(a.placements.map((p) => p.uid)); return b.placements.find((p) => p.productId === id && !had.has(p.uid))?.uid }
+
+function commit(now: Shop, d: Snapshot, sol: Solution | null) {
+  const undone = now.past.length !== useShop.getState().past.length
+  keep(d)
+  useShop.setState({ ...d, sol, trouble: '', ...(undone ? {} : { past: [...now.past.slice(-30), only(now)] }) })
+}
