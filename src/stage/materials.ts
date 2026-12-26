@@ -57,3 +57,15 @@ function kraftColour() {
     }
   })
 }
+function kraftBump() {
+  return canvas(512, 512, (g, w, h) => {
+    for (let x = 0; x < w; x++) {
+      const v = 128 + 46 * Math.cos((x / w) * 30 * Math.PI * 2)
+      g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 1, h)
+    }
+    for (let i = 0; i < 9000; i++) {
+      const v = rnd() < 0.5 ? 0 : 255
+      g.fillStyle = `rgba(${v},${v},${v},.10)`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1)
+    }
+  })
+}
