@@ -15,3 +15,19 @@ export async function post(path: string, body: unknown, signal?: AbortSignal, pa
     await new Promise((ok) => setTimeout(ok, 350 * 3 ** go))
   }
 }
+
+export interface Msg { role: 'system' | 'user' | 'assistant'; content: string }
+interface ChatOpts { maxTokens?: number; temperature?: number; signal?: AbortSignal; stop?: string[]; schema?: { name: string; schema: unknown } }
+
+const chatBody = (messages: Msg[], o: ChatOpts, stream: boolean) => ({
+  model: 'sarvam-105b', messages, stream, reasoning_effort: 'none', temperature: o.temperature ?? 0, max_tokens: o.maxTokens ?? 200,
+  ...(o.stop ? { stop: o.stop } : {}),
+  ...(o.schema ? { response_format: { type: 'json_schema', json_schema: { ...o.schema, strict: true } } } : {}),
+})
+
+export async function chat(messages: Msg[], o: ChatOpts = {}): Promise<string> {
+  const r = await post('/v2/chat/completions', chatBody(messages, o, false), o.signal, 10_000)
+  if (!r.ok) throw new Error(`chat ${r.status}`)
+  const j = (await r.json()) as { choices: { message: { content: string | null } }[] }
+  return j.choices[0]?.message.content ?? ''
+}
