@@ -7,3 +7,12 @@ export const AIR: Courier = { mode: 'air', divisor: 4000, slab: 500, firstSlab: 
 export const volumetric = (o: Dims, c: Courier) => (o.l * o.w * o.h) / c.divisor
 
 export const slabUp = (g: number, c: Courier) => Math.max(1, Math.ceil(g / c.slab - 1e-9)) * c.slab
+
+export const price = (billed: number, c: Courier) =>
+  c.firstSlab + Math.max(0, Math.round(billed / c.slab) - 1) * c.nextSlab
+
+export function bill(outer: Dims, actual: number, c: Courier): Bill {
+  const vol = volumetric(outer, c)
+  const billed = slabUp(Math.max(vol, actual), c)
+  return { actual, volumetric: vol, billed, cost: price(billed, c), basis: vol > actual ? 'size' : 'weight' }
+}
