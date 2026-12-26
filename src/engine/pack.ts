@@ -6,3 +6,11 @@ const EPS = 0.01
 const SUPPORT = 0.7
 
 const ALL_TURNS: Turn[] = [[0, 1, 2], [1, 0, 2], [0, 2, 1], [2, 0, 1], [1, 2, 0], [2, 1, 0]]
+
+interface Item {
+  uid: string; product: Product; group: number
+  turns: { turn: Turn; dx: number; dy: number; dz: number }[]
+  volume: number
+}
+
+export const wrapped = (p: Product): Dims => ({ l: p.size.l + 2 * p.pad, w: p.size.w + 2 * p.pad, h: p.size.h + 2 * p.pad })
