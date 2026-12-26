@@ -1,18 +1,9 @@
-# Ustad
+# Dabba
 
-An early idea for the Sarvam Year-End Hackathon (Dec 25 to 30, 2026). The idea and the name may still change.
+**Tell Dabba what you're shipping, and it shows you exactly how to pack it for less.**
 
-**What it could be:** a workout coach that watches your form through the phone camera and corrects you out loud, in your own Indian language.
+Couriers charge for the size of a parcel or its weight, whichever is more. A small seller who ships two gift boxes in a carton that is too tall pays for the air on top. Dabba finds the cheapest way to pack an order in the boxes the seller *already has*, shows where to cut the carton down, and talks them through it while their hands are full.
 
-![Day 1 sketch](docs/day-1-sketch.png)
+Built for the **Save More Money** track of the Sarvam Year-End Hackathon, December 2026.
 
-## Status
-
-Day 1: sketch only. There is no code yet.
-
-## Planned Sarvam products
-
-- **Bulbul** for the coach's voice
-- **Saaras** for talking back to the coach
-- **Sarvam 105B** for adapting the session
-- **Document AI** for reading a trainer's or physio's exercise chart
+![The same order shipped as it is and packed with Dabba](docs/dabba.png)
