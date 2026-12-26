@@ -97,3 +97,10 @@ export function freeRiders(input: SolveInput, now: Plan): { productId: string; p
     return plan && plan.bill.cost <= now.bill.cost ? [{ productId: p.id, plan }] : []
   })
 }
+
+/** What the seller's own rule costs them: the same order with stacking allowed. */
+export function ifStackingAllowed(input: SolveInput): Solution | null {
+  const ids = new Set(input.order.map((l) => l.productId))
+  if (!input.products.some((p) => ids.has(p.id) && p.noStack)) return null
+  return solve({ ...input, products: input.products.map((p) => ({ ...p, noStack: false })) })
+}
