@@ -43,3 +43,15 @@ const SCHEMA = {
     body: { type: 'object', additionalProperties: false, required: ['left', 'right'], properties: { left: { type: 'number' }, right: { type: 'number' } } },
   },
 }
+
+/** Width and height, straight from the JPEG's own header. */
+export function jpegSize(b: Buffer): [number, number] | null {
+  for (let i = 2; i + 9 < b.length;) {
+    if (b[i] !== 0xff) { i++; continue }
+    const m = b[i + 1]!
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]
+    if (m === 0xff || m === 0x01 || (m >= 0xd0 && m <= 0xd9)) { i += m === 0xff ? 1 : 2; continue }
+    i += 2 + b.readUInt16BE(i + 2)
+  }
+  return null
+}
