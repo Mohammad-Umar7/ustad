@@ -164,3 +164,16 @@ function photo(p: Product) {
   g.add(mesh(new THREE.BoxGeometry(l * U, h * U, w * U), [side, side, top, std({ color: s.tint, roughness: 0.9 }), front, front]))
   return g
 }
+
+/** A jar, bottle, tin or bowl from a photo: the right size and the right colour. */
+function round(p: Product) {
+  const g = new THREE.Group(), { l, w, h } = p.size, r = Math.min(l, w) / 2, k = Math.min(4, h * 0.08, r * 0.2)
+  const line = [[0, -h / 2], [r - k, -h / 2], [r, -h / 2 + k], [r, h / 2 - k], [r - k, h / 2], [0, h / 2]].map(([x, y]) => new THREE.Vector2(x! * U, y! * U))
+  const m = mesh(new THREE.LatheGeometry(line, 48), std({ color: p.skin?.tint ?? '#d8cfbe', roughness: 0.55 })); m.scale.set(l / Math.min(l, w), 1, w / Math.min(l, w))
+  g.add(m)
+  return g
+}
+
+const BUILD: Record<Product['look'], (p: Product) => THREE.Group> = { candle: giftBox, sachet, soap, jar, mug, book, plain, photo, round }
+
+const Q0 = new THREE.Quaternion()
