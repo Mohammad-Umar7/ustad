@@ -150,3 +150,21 @@ export function nudge(m: Marks, last: Found): Found | null {
   for (const turn of [0, 1]) { const got = settle(last.p, errors(t, turn ? [...t.card.slice(1), t.card[0]!] : t.card), ALL, 10); if (got.cost < best.cost) best = got }
   return Number.isFinite(best.cost) && offBy(best.cost, t) < 30 ? answer(best.p, offBy(best.cost, t)) : measure(m)
 }
+
+/** Marks this far off (thousandths of the photo) mean one of them is on the wrong spot. */
+export const SHAKY = 5
+
+/** Size of a boxy thing, in mm. If the marks disagree, the odd one out is left out. */
+export function measure(m: Marks, guess?: Size): Found | null {
+  const all = fit(m, guess)
+  if (!all || all.off < SHAKY) return all
+  let best = all
+  for (const side of ['foot', 'top'] as const) m[side].forEach((p, i) => {
+    if (!p) return
+    const less: Marks = { ...m, [side]: m[side].map((q, j) => (j === i ? null : q)) }
+    if (!enough(less)) return
+    const got = fit(less, all.size)
+    if (got && got.off < best.off * 0.5) best = got
+  })
+  return best
+}
