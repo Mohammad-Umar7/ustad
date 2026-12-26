@@ -40,3 +40,9 @@ function toItems(order: OrderLine[], products: Map<string, Product>): Item[] {
   })
   return items
 }
+
+const over1 = (a0: number, a1: number, b0: number, b1: number) => Math.min(a1, b1) - Math.max(a0, b0)
+const overlapArea = (a: Placement, b: Placement) =>
+  Math.max(0, over1(a.x, a.x + a.dx, b.x, b.x + b.dx)) * Math.max(0, over1(a.y, a.y + a.dy, b.y, b.y + b.dy))
+const clash = (a: Placement, b: Placement) =>
+  over1(a.x, a.x + a.dx, b.x, b.x + b.dx) > EPS && over1(a.y, a.y + a.dy, b.y, b.y + b.dy) > EPS && over1(a.z, a.z + a.dz, b.z, b.z + b.dz) > EPS
