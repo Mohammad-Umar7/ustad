@@ -195,4 +195,21 @@ export class Stage {
     const p = v.clone().project(this.camera)
     return { x: ((p.x + 1) / 2) * this.size.w, y: ((1 - p.y) / 2) * this.size.h, z: p.z }
   }
+
+  private tag(id: string, kind: LabelKind, text: string, pos: THREE.Vector3, show: number, dx = 0, dy = 0) {
+    let t = this.tags.get(id)
+    if (!t) {
+      const el = document.createElement('div'); el.className = `tag tag-${kind}`
+      this.overlay.appendChild(el); t = { el, pos: new THREE.Vector3(), show: 0, dx: 0, dy: 0 }; this.tags.set(id, t)
+    }
+    if (t.el.textContent !== text) t.el.textContent = text
+    t.pos.copy(pos); t.show = show; t.dx = dx; t.dy = dy
+  }
+
+  private bar(m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3, show: number, thick = 0.016) {
+    m.visible = show > 0.01; if (!m.visible) return
+    const len = a.distanceTo(b)
+    m.position.copy(a).lerp(b, 0.5); m.scale.set(thick, thick, Math.max(0.001, len * show)); m.lookAt(b)
+    ;(m.material as THREE.MeshBasicMaterial).opacity = Math.min(1, show * 1.5)
+  }
 }
