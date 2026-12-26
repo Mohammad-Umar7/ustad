@@ -105,3 +105,15 @@ const QUICK: [RegExp, Move['op']][] = [
   [/^(back|previous|peeche|pichhla|पीछे|पिछला|वापस)$/i, 'back'],
   [/^(stop|bas|ruko|chup|रुको|बस|चुप|रुक जाओ|நிறுத்து|ఆపు|ನಿಲ್ಲಿಸು|নামা|থামো|થોભો|थांबा|ਰੁਕੋ)$/i, 'stop'],
 ]
+/** While packing together, short remarks steer the steps, however they are worded. Order matters: "the last one again" goes back. */
+const STEER: [RegExp, Move['op']][] = [
+  [/go back|previous|last step|before that|pichhl|pichl|peeche|पिछल|पीछे|मागे|मागच|முந்தைய|முன்னாடி|వెనక్కి|మునుపటి|ಹಿಂದಿನ|ಹಿಂದೆ|മുമ്പത്തെ|പിന്നോട്ട്|আগের|পিছনে|પાછળ|પાછલ|ਪਿਛਲ|ਪਿੱਛੇ|ପଛ/i, 'back'],
+  [/again|repeat|once more|say that|phir se|fir se|dobara|फिर से|दोबारा|पुन्हा|மறுபடி|மீண்டும்|மళ్లీ|మళ్ళీ|ಮತ್ತೆ|ഒന്നുകൂടി|വീണ്ടും|আবার|ફરી|ਫਿਰ ਤੋਂ|ਦੁਬਾਰਾ|ପୁଣି/i, 'repeat'],
+  [/^(ok(ay)?|yes|haan?|हाँ|हां|ठीक है|theek hai|ho|हो|சரி|సరే|ಸರಿ|ശരി|ঠিক আছে|બરાબર|ਠੀਕ ਹੈ|ଠିକ ଅଛି)(?=[\s,]|$)|next|done|what now|ho ga?ya|kar diya|aage|agla|हो गया|हो गई|कर दिया|कर लिया|आगे|अगल|झालं|झाले|पुढे|பண்ணிட்டேன்|முடிஞ்ச|அடுத்த|అయిపోయింది|అయింది|తర్వాత|ಆಯ್ತು|ಮುಂದ|കഴിഞ്ഞു|അടുത്ത|হয়ে গেছে|পরের|થઈ ગયું|આગળ|ਹੋ ਗਿਆ|ਅੱਗੇ|ਅਗਲ|ହୋଇଗଲା|ପର/i, 'next'],
+]
+/** Commands so common they should not wait for a model. */
+export function quick(text: string, guiding = false): Move | null {
+  const t = text.trim().replace(/[.!?,।|]+$/g, '').trim()
+  const hit = QUICK.find(([re]) => re.test(t)) ?? (guiding && t.length < 32 && !/\d/.test(t) ? STEER.find(([re]) => re.test(t)) : undefined)
+  return hit ? ({ op: hit[1] } as Move) : null
+}
