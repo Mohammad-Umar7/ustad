@@ -16,3 +16,84 @@ type LabelKind = 'dim' | 'lid' | 'air' | 'clash' | 'gap' | 'was' | 'ours'
 interface Tag { el: HTMLDivElement; pos: THREE.Vector3; show: number; dx: number; dy: number }
 
 const clamp = THREE.MathUtils.clamp
+
+export class Stage {
+  readonly scene = new THREE.Scene()
+  readonly camera = new THREE.PerspectiveCamera(26, 1, 0.1, 120)
+  readonly renderer: THREE.WebGLRenderer
+  readonly rigs: CartonRig[] = []
+  readonly goods = new Map<string, Good>()
+  readonly fx: Fx = { ruler: 0, dims: 0, air: 0, clash: 0, gap: 0, lid: 200, swap: 1, twin: 0 }
+  readonly shot: Shot = { az: 0.6, el: 0.5, x: 0, y: 0.7, z: 0, rw: 3.4, rh: 1.9 }
+  /** What the viewer has done on top of the directed camera. */
+  private user = { az: 0, el: 0, zoom: 1 }
+  private seen = { ...this.shot, zoom: 1 }
+  readonly ruler = new PriceRuler()
+  private contact = makeContact()
+  private air: THREE.Mesh; private airTop: THREE.LineSegments
+  private gap: THREE.LineSegments; private gapFill: THREE.Mesh
+  private hits: THREE.Mesh[] = []
+  private lines: THREE.Mesh[] = []
+  private lidLine: THREE.Mesh
+  private tags = new Map<string, Tag>()
+  private insets = { l: 0, r: 0, t: 0, b: 0 }
+  private size = { w: 1, h: 1 }
+  private raf = 0
+  private dirty = 4
+  private last = 0
+  private eye = new THREE.Vector3(1, 0.6, 1)
+  private ray = new THREE.Raycaster()
+
+  tl: gsap.core.Timeline | null = null
+  /** Facts the price ruler needs. */
+  truth: { actual: number; courier: Courier; outer: Dims; min: number; max: number; airTop: number; airMl: number } | null = null
+  /** The same order the ordinary way, parked beside ours for comparison. */
+  twin: { rig: CartonRig; text: string; ours: string } | null = null
+  gapBlock: Block | null = null
+  hitBlocks: Block[] = []
+  clashText = ''
+  canDrag = false
+  /** Goods taken out of the order, still on screen until the next act starts. */
+  leaving: string[] = []
+  /** Null while the ruler is away: there is no lid to read a price from. */
+  onLive: (p: LivePrice | null) => void = () => {}
+  onDrag: (phase: 'start' | 'move' | 'end', lid: number) => void = () => {}
+  onTime: (t: number, d: number) => void = () => {}
+  airLabel: (litres: number) => string = (l) => `${l.toFixed(1)} L`
+
+  constructor(private canvas: HTMLCanvasElement, private overlay: HTMLElement) {
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }))
+    r.setClearColor(0x000000, 0)
+    r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.02
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap
+    this.scene.environment = studio(r); this.scene.environmentIntensity = 0.62
+    const sun = new THREE.DirectionalLight('#fff0dc', 2.5)
+    sun.position.set(-4.6, 8.5, 4.4); sun.castShadow = true
+    sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012
+    Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 24 })
+    this.scene.add(sun, makeMat(), this.contact, this.ruler.group, this.ruler.grip)
+
+    const orange = new THREE.MeshBasicMaterial({ color: ORANGE, toneMapped: false, transparent: true })
+    this.air = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: { a: { value: 0 }, c: { value: new THREE.Color(ORANGE) }, s: { value: new THREE.Vector3(1, 1, 1) } },
+      vertexShader: 'varying vec3 p; uniform vec3 s; void main(){ p=(position+.5)*s; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `varying vec3 p; uniform float a; uniform vec3 c;
+        void main(){ float d=(p.x-p.z+p.y)*7.; float w=fwidth(d); float l=1.-smoothstep(0.,w*1.3,abs(fract(d)-.5)); gl_FragColor=vec4(c,(.055+l*.24)*a);
+        #include <colorspace_fragment>
+        }`,
+    }))
+    this.air.renderOrder = 4; this.air.visible = false
+    const edges = (c: string) => new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: c, transparent: true, toneMapped: false }))
+    this.airTop = edges(ORANGE); this.gap = edges(ORANGE)
+    this.gapFill = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, depthWrite: false, toneMapped: false }))
+    this.gapFill.renderOrder = 5
+    for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), orange.clone()); this.lines.push(m); this.scene.add(m) }
+    this.lidLine = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), orange.clone())
+    this.scene.add(this.air, this.airTop, this.gap, this.gapFill, this.lidLine)
+    this.bindPointer()
+    this.loop = this.loop.bind(this)
+    this.raf = requestAnimationFrame(this.loop)
+    if (import.meta.env.DEV) (window as unknown as { stage: Stage }).stage = this
+  }
+}
