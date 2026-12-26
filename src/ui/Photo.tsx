@@ -231,3 +231,8 @@ function Sheet({ file, asked }: { file: Blob; asked: Kind | null }) {
     </dialog>
   )
 }
+
+function Loupe({ url, at: [x, y], w, h }: { url: string; at: Pt; w: number; h: number }) {
+  const zoom = 2.4, R = 62
+  return <i className={`loupe ${x < w / 2 ? 'right' : ''}`} style={{ backgroundImage: `url(${url})`, backgroundSize: `${w * zoom}px ${h * zoom}px`, backgroundPosition: `${R - x * zoom}px ${R - y * zoom}px` }} />
+}
