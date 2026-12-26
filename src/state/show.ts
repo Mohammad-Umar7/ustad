@@ -201,3 +201,26 @@ export function step(by: number) {
 }
 export function endGuide() { stopStep(); if (get().guide) { set({ guide: null }); tellTable() } }
 function hushGuide() { if (get().guide) { hush(); endGuide() } }
+
+/** Returns true when the show does its own talking. */
+function present(o: Outcome): boolean {
+  const { show } = o
+  if (!useShop.getState().order.length) { endGuide(); endCompare(); stage?.clear() }
+  switch (show.kind) {
+    case 'act': endGuide(); stageAct(show); return false
+    case 'guide': void startGuide(); return true
+    case 'next': step(1); return true
+    case 'back': step(-1); return true
+    case 'repeat': { const g = get().guide; if (g) step(0); else replay(); return true }
+    case 'stop': hush(); if (get().playing) toggle(); return true
+    case 'compare': compare(true); return false
+    case 'inside': inside(true); return true
+    case 'close': inside(false); endCompare(true); return true
+    case 'turn': turnBox(); return true
+    default: return false
+  }
+}
+wire({ note: () => { const g = get().guide; return g ? `step ${g.i + 1} of ${get().steps.length}` : '' }, show: (o, _l: Lang) => present(o) })
+
+/** For taps and forms: same path as the voice, without the talking. */
+export function doMoves(run: () => Outcome) { unlockSound(); drop(); useTalk.setState({ you: '', dabba: '', note: '' }); present(run()); tellTable() }
