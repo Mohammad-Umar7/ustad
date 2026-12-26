@@ -27,3 +27,13 @@ test('perfect marks give the exact size, for any turn of the box or the note', (
     near(got.size.l, size[0], 0.02, `length of ${size}`); near(got.size.w, size[1], 0.02, `width of ${size}`); near(got.size.h, size[2], 0.03, `height of ${size}`)
   }
 })
+test('a card or an A4 sheet works as well as a note', () => {
+  for (const real of [REAL.card, REAL.a4]) {
+    const { marks } = photo(0.75, 420, 400, [170, 125, 52], 0.5, 0.2, real), got = measure(marks)!
+    near(got.size.l, 170, 0.02, 'length'); near(got.size.w, 125, 0.02, 'width'); near(got.size.h, 52, 0.03, 'height')
+  }
+})
+test('works through a zoom lens too', () => {
+  const { marks } = photo(1.5, 700, 650, [170, 125, 52], 0.5, 0.2), got = measure(marks)!
+  near(got.size.l, 170, 0.04, 'length'); near(got.size.w, 125, 0.04, 'width'); near(got.size.h, 52, 0.08, 'height')
+})
