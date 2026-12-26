@@ -207,3 +207,15 @@ function commit(now: Shop, d: Snapshot, sol: Solution | null) {
   keep(d)
   useShop.setState({ ...d, sol, trouble: '', ...(undone ? {} : { past: [...now.past.slice(-30), only(now)] }) })
 }
+
+/** The short version of the table that goes to the model. */
+export function tableFor(guideNote: string): Table {
+  const s = useShop.getState(), p = s.sol?.best
+  return {
+    items: s.products.map((x) => ({ id: x.id, name: x.name, cm: dimsCm(x.size).replace(/ × /g, 'x'), g: x.weight })),
+    order: s.order.map((l) => ({ id: l.productId, qty: l.qty })),
+    cartons: s.cartons.map((c) => `${c.id} ${dimsCm(c.outer).replace(/ × /g, 'x')}`),
+    parcel: p ? `${p.cartonId}${p.cutTo ? ` cut to ${cm(p.cutTo)} cm` : ''}, billed ${kg(p.bill.billed)}, ${rs(p.bill.cost)}` : '',
+    guide: guideNote, mode: s.courier.mode,
+  }
+}
