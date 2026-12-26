@@ -163,3 +163,20 @@ export function lowestPacking(all: Item[], box: Dims, byId: Map<string, Product>
   if (!done()) search(big, false, budget.left)
   return best
 }
+
+const fitsFloor = (t: { dx: number; dy: number }, box: Dims) => t.dx <= box.l + EPS && t.dy <= box.w + EPS
+const uniq = (v: number[]) => [...new Set(v.map((n) => Math.round(n * 100) / 100))].sort((a, b) => a - b)
+
+const volumeOf = (ps: Placement[]) => ps.reduce((s, p) => s + p.dx * p.dy * p.dz, 0)
+
+function makePlan(c: Carton, found: Found, cut: boolean, actual: number, courier: Courier): Plan {
+  const minOuterH = Math.ceil(found.top + 4 * c.wall - EPS)
+  const cutTo = cut && minOuterH < c.outer.h ? minOuterH : null
+  const outer = { ...c.outer, h: cutTo ?? c.outer.h }
+  const inner = innerOf(outer, c.wall)
+  return {
+    cartonId: c.id, placements: packOrder(found.placements), outer, inner, cutTo, minOuterH,
+    bill: bill(outer, actual, courier),
+    air: Math.max(0, inner.l * inner.w * inner.h - volumeOf(found.placements)) / 1000,
+  }
+}
