@@ -1,0 +1,17 @@
+:root {
+  --mat: #e9e6df; --ink: #1c1a17; --soft: #6b655b; --line: #1c1a1726; --paper: #fbfaf6; --orange: #ff4f12; --clash: #c4002f; --kraft: #cfae83; --kraft-deep: #b48d5e;
+  font-family: "Anek Latin Variable", "Anek Devanagari Variable", "Anek Tamil Variable", "Anek Telugu Variable", "Anek Kannada Variable", "Anek Malayalam Variable", "Anek Bangla Variable", "Anek Gujarati Variable", "Anek Gurmukhi Variable", "Anek Odia Variable", system-ui, sans-serif;
+  font-size: 16px; line-height: 1.35; color: var(--ink); background: var(--mat); font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
+}
+* { box-sizing: border-box; margin: 0; padding: 0 }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--mat) }
+button, input, select { font: inherit; color: inherit; background: none; border: 0; border-radius: 0 }
+button { cursor: pointer; touch-action: manipulation }
+button:disabled { opacity: .35; cursor: default }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px }
+ul { list-style: none }
+
+main { position: fixed; inset: 0; background: radial-gradient(120% 90% at 50% 40%, #efece6 0%, var(--mat) 60%, #dedad1 100%) }
+.stage { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; outline-offset: -3px }
+.overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
+h1 { position: absolute; left: 28px; top: 18px; font-size: 40px; line-height: 1; font-weight: 800; font-stretch: 125%; letter-spacing: -.035em; pointer-events: none }
