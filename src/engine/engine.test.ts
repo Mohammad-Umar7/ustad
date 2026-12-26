@@ -92,3 +92,24 @@ describe('honesty', () => {
   })
   it('handles an empty order', () => expect(solve({ ...base, order: [] }).best).toBeNull())
 })
+
+/** Small seeded generator, so a failure can be replayed. */
+const rng = (seed: number) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32)
+
+describe('300 random orders', () => {
+  it('never breaks a packing rule, and never costs more than not cutting', () => {
+    const r = rng(20261226)
+    let packed = 0, slowest = 0
+    for (let n = 0; n < 300; n++) {
+      const order: OrderLine[] = PRODUCTS.flatMap((p) => (r() < 0.45 ? [{ productId: p.id, qty: 1 + Math.floor(r() * 3) }] : []))
+      const courier = r() < 0.5 ? SURFACE : AIR
+      const t = performance.now()
+      const s = solve({ ...base, order, courier, effort: 40_000 })
+      slowest = Math.max(slowest, performance.now() - t)
+      for (const v of s.verdicts) for (const plan of [v.plan, v.uncut]) if (plan) expect(audit(plan, order, PRODUCTS), `order ${n}`).toEqual([])
+      if (s.best) { packed++; expect(s.best.bill.cost).toBeLessThanOrEqual(s.before!.bill.cost) }
+    }
+    console.log(`packed ${packed}/300, slowest ${slowest.toFixed(0)} ms`)
+    expect(packed).toBeGreaterThan(150)
+  }, 60_000)
+})
