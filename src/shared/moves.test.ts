@@ -33,3 +33,7 @@ test('a number that is not in the facts is caught', () => {
   const facts = { price: '₹80', cut: '8 cm high', limit: 'yes, it is billed within 1 kg' }
   expect(invented('₹80 में, 8 cm पर काटो', facts)).toEqual([]); expect(invented('That is ₹85', facts)).toEqual([85])
 })
+test('the language is told from the letters', () => {
+  expect(langOf('ஒரு மக்')).toBe('ta'); expect(langOf('ఒక మగ్')).toBe('te'); expect(langOf('ଗୋଟିଏ')).toBe('or'); expect(langOf('What if I add one more?')).toBe('en')
+  expect(inScript('₹80 only', 'ta')).toBe(false); expect(inScript('₹80 தான்', 'ta')).toBe(true)
+})
