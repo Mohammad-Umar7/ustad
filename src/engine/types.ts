@@ -92,3 +92,11 @@ export type NoFit =
   | { kind: 'no-room'; short: number | null }
 
 export interface Verdict { cartonId: string; plan: Plan | null; uncut: Plan | null; why: NoFit | null }
+
+export interface Solution {
+  best: Plan | null
+  /** The cheapest carton used exactly as it comes, with no cutting. */
+  before: Plan | null
+  verdicts: Verdict[]
+  tried: number
+}
