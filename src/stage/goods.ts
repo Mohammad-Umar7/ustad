@@ -89,3 +89,20 @@ function soap(p: Product) {
   g.add(bar, mesh(new THREE.BoxGeometry(l * 0.52 * U, h * U, w * U), [plain, plain, m, plain, plain, plain]))
   return g
 }
+
+function jar(p: Product) {
+  const g = new THREE.Group(); const { l, h } = p.size; const r = (l / 2) * U, H = h * U, lid = H * 0.16
+  const glass = new THREE.MeshPhysicalMaterial({ color: '#b86a2c', transparent: true, opacity: 0.62, roughness: 0.08, clearcoat: 1, side: THREE.DoubleSide })
+  const pts = [[0, 0], [0.86, 0], [0.96, 0.04], [0.97, 0.12], [0.97, 0.74], [0.92, 0.82], [0.86, 0.84]].map(([a, b]) => new THREE.Vector2(a! * r, b! * H - H / 2))
+  g.add(mesh(new THREE.LatheGeometry(pts, 56), glass))
+  const wax = mesh(new THREE.CylinderGeometry(r * 0.88, r * 0.84, H * 0.6, 48), std({ color: '#f5e7c8', roughness: 0.45 })); wax.position.y = -H * 0.17; g.add(wax)
+  const metal = std({ color: '#2b2723', roughness: 0.35, metalness: 0.7 })
+  const cap = mesh(new THREE.CylinderGeometry(r * 0.94, r * 0.94, lid, 56), metal); cap.position.y = H / 2 - lid / 2; g.add(cap)
+  const art = paper('#f6efe0', (c, W, Hh) => {
+    c.fillStyle = '#2b2723'; c.textAlign = 'center'; c.textBaseline = 'middle'
+    for (const x of [W * 0.25, W * 0.75]) { c.font = font(96, 700); c.fillText('chandan', x, Hh * 0.42); c.font = font(34, 500); c.fillText('sandalwood candle', x, Hh * 0.7) }
+    c.fillStyle = '#c9812b'; c.fillRect(0, Hh - 14, W, 14); c.fillRect(0, 0, W, 14)
+  }, 1024, 256)
+  const label = mesh(new THREE.CylinderGeometry(r * 0.985, r * 0.985, H * 0.42, 56, 1, true), std({ map: art, roughness: 0.75 })); label.position.y = -H * 0.09; g.add(label)
+  return g
+}
