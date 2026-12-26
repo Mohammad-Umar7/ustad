@@ -206,4 +206,84 @@ export class CartonRig {
     this.body.add(this.label)
     this.update(new THREE.Vector3(1, 0.6, 1))
   }
+
+  /** `eye` is the direction from the carton to the camera; walls facing it are the ones that turn to glass. */
+  update(eye: THREE.Vector3) {
+    const p = this.pose, { l: L, w: W, h: H } = this.spec.outer, t = this.spec.wall
+    this.group.visible = p.show > 0.5
+    if (!this.group.visible) return
+    this.group.position.set(p.x, p.y + 0.008, p.z)
+    this.group.rotation.set(p.tilt, p.yaw, 0)
+    const th = THREE.MathUtils.lerp(0.035, HALF, p.open)
+    const vx = W * Math.cos(th), vz = W * Math.sin(th)
+    const A = [-L / 2 - vx / 2, vz / 2] as const, B = [L / 2 - vx / 2, vz / 2] as const
+    const C = [L / 2 + vx / 2, -vz / 2] as const, D = [-L / 2 + vx / 2, -vz / 2] as const
+    const place = (s: Side, a: readonly [number, number], b: readonly [number, number], r: number) => {
+      s.group.position.set(((a[0] + b[0]) / 2) * U, 0, ((a[1] + b[1]) / 2) * U); s.group.rotation.y = r
+      const nx = Math.sin(r + p.yaw), nz = Math.cos(r + p.yaw)
+      const facing = THREE.MathUtils.smoothstep(nx * eye.x + nz * eye.z, -0.02, 0.3)
+      s.update(p, p.xray * facing)
+    }
+    place(this.sides[0]!, A, B, 0); place(this.sides[1]!, B, C, th)
+    place(this.sides[2]!, C, D, Math.PI); place(this.sides[3]!, D, A, Math.PI + th)
+
+    // Knife work: one corner after another, then the fold line lights up all round.
+    const cutting = p.slit > 0 && p.slit < 1
+    const corners = [[L / 2, W / 2], [L / 2, -W / 2], [-L / 2, -W / 2], [-L / 2, W / 2]] as const
+    const topY = H + W / 2, run = topY - p.h
+    this.slits.forEach((s, i) => {
+      const k = THREE.MathUtils.clamp(p.slit * 4.6 - i, 0, 1)
+      s.visible = k > 0 && p.trim < 0.02
+      s.scale.y = Math.max(0.001, run * k * U)
+      s.position.set(corners[i]![0] * U, (topY - (run * k) / 2) * U, corners[i]![1] * U)
+    })
+    const score = THREE.MathUtils.clamp(p.slit * 4.6 - 3.9, 0, 1)
+    this.scores.forEach((s, i) => {
+      const along = i % 2 === 0
+      s.visible = score > 0 && p.trim < 0.98 && p.foldMajor < 0.5
+      s.scale.x = Math.max(0.001, (along ? L : W) * U * score)
+      s.rotation.y = along ? 0 : HALF
+      s.position.set((i === 1 ? L / 2 : i === 3 ? -L / 2 : 0) * U, p.h * U, (i === 0 ? W / 2 : i === 2 ? -W / 2 : 0) * U)
+    })
+    this.knife.visible = cutting && p.slit * 4.6 < 4.05
+    if (this.knife.visible) {
+      const f = Math.min(p.slit * 4.6, 3.999), i = Math.floor(f), k = f - i
+      const [cx, cz] = corners[i]!
+      const lift = k > 0.86 ? (k - 0.86) / 0.14 : 0
+      const nxt = corners[(i + 1) % 4]!
+      const out = 0.03 + lift * 0.4
+      const x = THREE.MathUtils.lerp(cx, nxt[0], i < 3 ? lift * 0.6 : 0), z = THREE.MathUtils.lerp(cz, nxt[1], i < 3 ? lift * 0.6 : 0)
+      this.knife.position.set(x * U + Math.sign(cx) * out, (topY - run * Math.min(1, k / 0.86) * (1 - lift)) * U, z * U + Math.sign(cz) * out)
+      this.knife.rotation.set(0, Math.atan2(Math.sign(cx), Math.sign(cz)), 0)
+    }
+
+    const top = p.h * U
+    const tl = L * U * p.tape
+    this.tape.visible = p.tape > 0.001
+    this.tapeTop.scale.x = Math.max(0.001, tl); this.tapeTop.position.set(-(L * U) / 2 + tl / 2, top + 0.004, 0)
+    const end = Math.min(45, p.h * 0.55) * U
+    this.tapeEnds.forEach((m, i) => {
+      const k = THREE.MathUtils.clamp(i === 0 ? p.tape * 6 : (p.tape - 0.92) / 0.08, 0, 1)
+      m.visible = k > 0; m.scale.y = Math.max(0.001, end * k)
+      m.position.set((i === 0 ? -1 : 1) * ((L / 2) * U + 0.004), top - (end * k) / 2, 0)
+    })
+    this.label.visible = p.label > 0.001
+    const k = p.label
+    this.label.position.set(L * U * 0.2, top + 0.012 + (1 - k) * 1.5, W * U * 0.5 - 0.42)
+    this.label.rotation.set(-HALF + (1 - k) * 0.7, 0, 0.035 + (1 - k) * 0.35)
+    const ls = Math.min(1, (W * U * 0.5 - 0.1) / 0.72)
+    this.label.scale.setScalar(ls)
+    this.label.position.z = W * U * 0.5 - 0.35 * ls - 0.05
+    this.labelMat.opacity = Math.min(1, k * 2.5)
+    void t
+  }
+
+  dispose() {
+    this.group.traverse((o) => {
+      if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) {
+        o.geometry.dispose()
+        for (const m of (Array.isArray(o.material) ? o.material : [o.material]) as THREE.MeshStandardMaterial[]) { if (m.map && !m.map.userData.shared) m.map.dispose(); m.dispose() }
+      }
+    })
+  }
 }
