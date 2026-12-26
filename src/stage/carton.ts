@@ -71,3 +71,24 @@ class Panel {
     this.line.computeBoundingSphere()
   }
 }
+
+/** Printed ink, floating a hair above the board, cut wherever the board is cut. */
+class Ink {
+  readonly mesh: THREE.Mesh
+  private geo = new THREE.PlaneGeometry(1, 1)
+  constructor(mat: THREE.Material, private total: number) {
+    this.mesh = new THREE.Mesh(this.geo, mat)
+    this.mesh.renderOrder = 2
+  }
+  set(w: number, y0: number, y1: number, local0 = 0) {
+    this.mesh.visible = y1 - y0 > 0.05
+    const p = this.geo.attributes.position!, uv = this.geo.attributes.uv!
+    for (let i = 0; i < 4; i++) {
+      const right = i % 2, top = i < 2 ? 1 : 0
+      p.setXYZ(i, (right - 0.5) * w * U, (local0 + top * (y1 - y0)) * U, 0.35 * U)
+      uv.setXY(i, right, (top ? y1 : y0) / this.total)
+    }
+    p.needsUpdate = uv.needsUpdate = true
+    this.geo.computeBoundingSphere()
+  }
+}
