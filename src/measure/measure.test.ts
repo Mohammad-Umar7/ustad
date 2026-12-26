@@ -37,3 +37,8 @@ test('works through a zoom lens too', () => {
   const { marks } = photo(1.5, 700, 650, [170, 125, 52], 0.5, 0.2), got = measure(marks)!
   near(got.size.l, 170, 0.04, 'length'); near(got.size.w, 125, 0.04, 'width'); near(got.size.h, 52, 0.08, 'height')
 })
+test('the order corners are listed in does not matter', () => {
+  const { marks } = photo(0.75, 380, 360, [170, 125, 52], 0.5, 0.2)
+  const got = measure({ ...marks, ref: [...marks.ref].reverse(), top: [...marks.top].reverse(), foot: [...marks.foot].reverse() })!
+  near(got.size.l, 170, 0.02, 'length'); near(got.size.h, 52, 0.03, 'height')
+})
