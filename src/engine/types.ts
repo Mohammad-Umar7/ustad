@@ -37,3 +37,12 @@ export interface Carton {
   /** Can it be cut down to a lower height? */
   cuttable: boolean
 }
+
+export interface Courier {
+  mode: 'surface' | 'air'
+  /** cm³ per kg. */
+  divisor: number
+  slab: number
+  firstSlab: number
+  nextSlab: number
+}
