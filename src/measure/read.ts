@@ -23,3 +23,26 @@ export const zoomOut = (s: Seen, [cx, cy, cw, ch]: readonly [number, number, num
   const [a, b, c, d] = s.outline, [x0, y0] = back([a, b]), [x1, y1] = back([c, d])
   return { ...s, refCorners: s.refCorners.map(back), top: s.top.map(back), foot: s.foot.map((p) => p && back(p)), outline: [x0, y0, x1, y1], body: [back([s.body[0], 0])[0], back([s.body[1], 0])[0]] }
 }
+
+/** `sure` only when the photo's own edges, the shape of the note and the shape of the box all agree. */
+export interface Reading { found: Found; marks: Marks; sure: boolean; /** To pick between two readings: higher is better. */ trust: number }
+const HELD = 0.88, TIGHT = 2.2, TIGHT_ROUND = 1.5
+export const better = (a: Reading | null, b: Reading | null) => (!a ? b : !b ? a : a.sure !== b.sure ? (a.sure ? a : b) : b.trust > a.trust ? b : a)
+
+/** Null when there is nothing in the photo to take a scale from. */
+export function read(seen: Seen, img: Pixels): Reading | null {
+  const { width: w, height: h } = img
+  if (seen.ref === 'none' || seen.refCorners.length !== 4) return null
+  const at = (p: readonly [number, number]) => toLens(p, w, h), ref = seen.refCorners.map(at), real = REAL[seen.ref]
+  if (seen.shape === 'box' && seen.top.length === 4) {
+    const marks: Marks = { ref, real, top: seen.top.map(at), foot: seen.foot.map((p) => p && at(p)) }, best = snap(img, marks, at([0, seen.outline[3]])[1])
+    if (!best.found) return null
+    const whole = wholeNote(img, best.marks.ref)
+    return { found: best.found, marks: best.marks, sure: whole && best.held > HELD && best.found.off < TIGHT, trust: best.held - best.found.off * 0.05 + (whole ? 0.5 : 0) }
+  }
+  const [x0, y0, x1, y1] = seen.outline, [b0, b1] = seen.body, a = at([b0, y0]), b = at([b1, y1])
+  // A handle makes it longer one way. How much longer shows in the photo.
+  const found = measureRound(ref, real, [a[0], a[1], b[0], b[1]], (x1 - x0) / Math.max(1, b1 - b0), b0 - x0 > x1 - b1 ? -1 : 1)
+  const whole = wholeNote(img, ref)
+  return found && { found, sure: whole && found.off < TIGHT_ROUND, trust: 0.9 - found.off * 0.05 + (whole ? 0.5 : 0), marks: { ref, real, top: found.top, foot: found.foot.map((p) => (p[1] === Math.min(...found.foot.map((q) => q[1])) ? null : p)) } }
+}
