@@ -42,3 +42,15 @@ test('the order corners are listed in does not matter', () => {
   const got = measure({ ...marks, ref: [...marks.ref].reverse(), top: [...marks.top].reverse(), foot: [...marks.foot].reverse() })!
   near(got.size.l, 170, 0.02, 'length'); near(got.size.h, 52, 0.03, 'height')
 })
+test('shaky marks stay within about a centimetre in ten', () => {
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 2
+  const offs: number[] = []
+  for (let k = 0; k < 24; k++) {
+    const size = boxes[k % boxes.length]!, far = 1.5 * (size[0] + 150), { marks } = photo(0.75, far * 0.8, far * 0.75, size, rnd(), rnd())
+    const shake = (p: Pt): Pt => [p[0] + rnd() * 0.004, p[1] + rnd() * 0.004]
+    const got = measure({ ...marks, ref: marks.ref.map(shake), top: marks.top.map((p) => p && shake(p)), foot: marks.foot.map((p) => p && shake(p)) })!
+    offs.push(Math.abs(got.size.l - size[0]) / size[0], Math.abs(got.size.w - size[1]) / size[1])
+  }
+  offs.sort((a, b) => a - b)
+  expect(offs[Math.floor(offs.length / 2)]!).toBeLessThan(0.05); expect(offs[Math.floor(offs.length * 0.9)]!).toBeLessThan(0.12)
+})
