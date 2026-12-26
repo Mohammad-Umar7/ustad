@@ -65,3 +65,10 @@ function legal(p: Placement, item: Product, placed: Placement[], byId: Map<strin
   }
   return p.z < EPS || held >= SUPPORT * p.dx * p.dy
 }
+
+interface Found { placements: Placement[]; top: number }
+
+const biggest = (a: Item, b: Item) => b.volume - a.volume || a.group - b.group
+const flat = (i: Item) => Math.max(...i.turns.map((t) => t.dx * t.dy))
+/** Things that must have nothing on top go in last, so there is still a floor to put the others on. */
+const fragileLast = (a: Item, b: Item) => Number(!!a.product.noStack) - Number(!!b.product.noStack) || flat(b) - flat(a) || a.group - b.group
