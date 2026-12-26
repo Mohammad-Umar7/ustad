@@ -81,3 +81,26 @@ function corrugation() {
     g.fillStyle = '#d2ab79'; g.fillRect(0, 0, w, 17); g.fillRect(0, h - 17, w, 17)
   })
 }
+
+export interface Shared {
+  kraft: THREE.Texture; bump: THREE.Texture; flute: THREE.Texture; bubbles: THREE.Texture
+}
+let shared: Shared | null = null
+export function textures(): Shared {
+  shared ??= {
+    kraft: tex(kraftColour(), { repeat: true }),
+    bump: tex(kraftBump(), { srgb: false, repeat: true }),
+    flute: tex(corrugation(), { repeat: true }),
+    bubbles: tex(bubbleNormal(), { srgb: false, repeat: true }),
+  }
+  for (const t of Object.values(shared)) t.userData.shared = true
+  return shared
+}
+
+export function board() {
+  const t = textures()
+  const face = new THREE.MeshStandardMaterial({ map: t.kraft, bumpMap: t.bump, bumpScale: 0.35, roughness: 0.95, metalness: 0, transparent: true })
+  const cut = new THREE.MeshStandardMaterial({ map: t.flute, roughness: 1, transparent: true })
+  const side = new THREE.MeshStandardMaterial({ color: '#c09a6c', roughness: 1, transparent: true })
+  return { face, cut, side }
+}
