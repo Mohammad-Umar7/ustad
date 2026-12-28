@@ -4,6 +4,8 @@
 
 Couriers charge for the size of a parcel or its weight, whichever is more. A small seller who ships two gift boxes in a carton that is too tall pays for the air on top. Dabba finds the cheapest way to pack an order in the boxes the seller *already has*, shows where to cut the carton down, and talks them through it while their hands are full.
 
+**Live: [dabba-pack.vercel.app](https://dabba-pack.vercel.app)** · [15-second clip](https://youtu.be/8HC3ahkd0Rk)
+
 Built for the **Save More Money** track of the Sarvam Year-End Hackathon, December 2026.
 
 ![The same order shipped as it is and packed with Dabba](docs/dabba.png)
@@ -83,9 +85,17 @@ cp .env.example .env.local   # then paste your key into .env.local
 npm run dev                  # http://localhost:5187
 ```
 
-It deploys to Vercel as it is: set `SARVAM_API_KEY` as an environment variable. Keys stay on the server.
+To put it on Vercel, link the folder to a project, send the keys, and deploy:
 
-Set `ANTHROPIC_API_KEY` as well for the Opus check on photos. Without it, or if Opus fails, Sarvam's reader does the whole job. `PHOTO_READER=sarvam` turns Opus off.
+```bash
+vercel link                  # this can rewrite .env.local, so keep a copy of your keys
+node scripts/send-keys.mjs   # copies the keys from .env.local, prints only their names
+vercel deploy --prod
+```
+
+Keys stay on the server.
+
+Set `ANTHROPIC_API_KEY` as well for the Opus check on photos. Without it, or if Opus fails, Sarvam's reader does the whole job. `PHOTO_READER=sarvam` turns Opus off. Each server allows 25 Opus checks a day for one person and 150 in all; after that Sarvam's reader takes over until the next day.
 
 ## How it is built
 
