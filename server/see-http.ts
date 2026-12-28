@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { sameSite } from './guard.js'
+import { dailyLimit, sameSite } from './guard.js'
 import { hasKey } from './sarvam.js'
 import { look, readerNow } from './see.js'
 
@@ -7,6 +7,8 @@ const MAX = 900 * 1024
 /** Long enough for a careful look, short enough for the host's own limit. */
 const PATIENCE = 55_000
 const perIp = new Map<string, number[]>()
+/** Past this, Sarvam's reader does the whole job until tomorrow. */
+const careful = dailyLimit(25, 150)
 
 /** POST one JPEG, get back what it shows and where the corners are. The photo is not stored. */
 export async function see(req: IncomingMessage, res: ServerResponse) {
@@ -26,5 +28,6 @@ export async function see(req: IncomingMessage, res: ServerResponse) {
   for await (const c of req) { size += (c as Buffer).length; if (size > MAX) return done(413, { why: 'too big' }); parts.push(c as Buffer) }
   const jpg = Buffer.concat(parts)
   if (jpg[0] !== 0xff || jpg[1] !== 0xd8) return done(415, { why: 'not a jpeg' })
-  try { done(200, await look(jpg, AbortSignal.timeout(PATIENCE), quick ? 'sarvam' : undefined)) } catch (e) { console.warn('see', String(e).slice(0, 200)); done(502, { why: 'busy' }) }
+  const sarvam = quick || (readerNow() === 'claude' && hasKey() && !careful(ip))
+  try { done(200, await look(jpg, AbortSignal.timeout(PATIENCE), sarvam ? 'sarvam' : undefined)) } catch (e) { console.warn('see', String(e).slice(0, 200)); done(502, { why: 'busy' }) }
 }
