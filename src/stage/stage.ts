@@ -250,7 +250,7 @@ export class Stage {
     // While one carton replaces another, measurements belong to whichever is on the table.
     const lead = fx.swap < 0.5 && this.rigs.length > 1 ? this.rigs[0]! : rig
     if (lead) this.dress(lead, flatEye)
-    else { this.contact.visible = this.air.visible = this.airTop.visible = false; for (const g of this.tags.values()) g.show = 0 }
+    else { for (const m of [this.contact, this.air, this.airTop, this.gap, this.gapFill, this.lidLine, this.ruler.group, this.ruler.grip, ...this.lines]) m.visible = false; this.onLive(null); for (const g of this.tags.values()) g.show = 0 }
 
     for (const g of this.tags.values()) {
       const on = g.show > 0.02
